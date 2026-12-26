@@ -1,0 +1,43 @@
+name: Cleanroom Reproducibility & SBOM Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproducibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 (node24)
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: "3.12"
+
+      - name: Run relocated cleanroom verification & regression vectors
+        shell: bash
+        run: python -O -B -m unittest tests.test_m03_independent_verifier.TestTekmerionIndependentVerifier.test_06_relocated_cleanroom_and_regression_vectors
+
+      - name: Verify deterministic LF CycloneDX & SPDX SBOM generation and golden digests
+        shell: bash
+        run: |
+          python -O -B scripts/generate_sbom.py --out-dir "${{ runner.temp }}/sbom1"
+          python -O -B scripts/generate_sbom.py --out-dir "${{ runner.temp }}/sbom2"
+          cmp "${{ runner.temp }}/sbom1/sbom.cdx.json" "${{ runner.temp }}/sbom2/sbom.cdx.json"
+          cmp "${{ runner.temp }}/sbom1/sbom.spdx.json" "${{ runner.temp }}/sbom2/sbom.spdx.json"
+          python -O -B -m unittest tests.test_rc2_corrective.TestRc2CorrectiveControls.test_01_deterministic_lf_sbom_and_golden_digests
+
+      - name: Verify deterministic release subject and benchmark execution
+        shell: bash
+        run: |
+          python -O -B scripts/build_release_subject.py --mode verify-two-root --source-dir .
+          node benchmarks/run_benchmarks.mjs

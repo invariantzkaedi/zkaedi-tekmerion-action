@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+*.priv.pem
+*.seed.hex
+tekmerion-receipt.json
+tmp/
+.tmp/

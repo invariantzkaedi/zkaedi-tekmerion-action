@@ -1,0 +1,22 @@
+{
+  "name": "@zkaedi/tekmerion-action",
+  "version": "0.1.0-rc.3",
+  "description": "ZKAEDI TEKMERION — Fail-closed cryptographic evidence and artifact verification for ZEP v0.1.0.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "zkaedi-tekmerion": "./src/cli.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "verify": "node --test tests/*.test.mjs && node src/cli.mjs kat"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zkaedi.org/schemas/zep-receipt.v0.1.schema.json",
+  "title": "ZEP v0.1.0 Verification & Evidence Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_id",
+    "product",
+    "timestamp_utc",
+    "subject",
+    "artifact",
+    "evaluator",
+    "environment",
+    "qualification",
+    "dispositions",
+    "independent_review",
+    "authorization",
+    "signature",
+    "lineage",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": { "const": "zkaedi.zep.receipt/0.1.0" },
+    "receipt_id": { "type": "string", "minLength": 1 },
+    "product": { "type": "string", "minLength": 1 },
+    "timestamp_utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "version": { "type": "string" },
+        "source_commit": { "type": "string" }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest_sha256", "collection_sha256", "items"],
+      "properties": {
+        "manifest_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "collection_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "size_bytes", "sha256"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "size_bytes": { "type": "integer", "minimum": 0 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "blake3": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        }
+      }
+    },
+    "evaluator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "language", "entrypoint_sha256"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "language": { "type": "string", "minLength": 1 },
+        "entrypoint_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "arch", "runtime", "offline"],
+      "properties": {
+        "os": { "type": "string", "minLength": 1 },
+        "arch": { "type": "string", "minLength": 1 },
+        "runtime": { "type": "string", "minLength": 1 },
+        "offline": { "type": "boolean" }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "tests_executed", "passed", "failed", "skipped", "unknowns", "status"],
+      "properties": {
+        "scope": { "type": "string", "minLength": 1 },
+        "tests_executed": { "type": "array", "items": { "type": "string" } },
+        "passed": { "type": "array", "items": { "type": "string" } },
+        "failed": { "type": "array", "items": { "type": "string" } },
+        "skipped": { "type": "array", "items": { "type": "string" } },
+        "unknowns": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["PASS", "FAIL", "PARTIAL", "INCONCLUSIVE", "NOT_RUN"] }
+      }
+    },
+    "dispositions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["integrity", "authenticity", "qualification", "reproducibility", "independent_review", "authorization", "release_permitted"],
+      "properties": {
+        "integrity": { "type": "string", "enum": ["PASS", "FAIL", "NOT_RUN"] },
+        "authenticity": { "type": "string", "enum": ["PASS", "FAIL", "NOT_CONFIGURED", "UNVERIFIED", "REVOKED", "EXPIRED"] },
+        "qualification": { "type": "string", "enum": ["PASS", "FAIL", "PARTIAL", "INCONCLUSIVE", "NOT_RUN"] },
+        "reproducibility": { "type": "string", "enum": ["PASS", "FAIL", "PENDING", "NOT_RUN"] },
+        "independent_review": { "type": "string", "enum": ["PASS", "FAIL", "PENDING"] },
+        "authorization": { "type": "string", "enum": ["HOLD", "AUTHORIZED", "REJECTED", "BLOCKED"] },
+        "release_permitted": { "type": "boolean" }
+      }
+    },
+    "independent_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verified", "status", "verifier", "recomputed_at_utc"],
+      "properties": {
+        "verified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PASS", "FAIL", "PENDING"] },
+        "verifier": { "type": ["string", "null"] },
+        "recomputed_at_utc": { "type": ["string", "null"] }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "release_permitted", "authorizer", "reason"],
+      "properties": {
+        "status": { "type": "string", "enum": ["HOLD", "AUTHORIZED", "REJECTED", "BLOCKED"] },
+        "release_permitted": { "type": "boolean" },
+        "authorizer": { "type": ["string", "null"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signed", "algorithm", "key_id", "public_key_sha256", "signed_payload_sha256", "value"],
+      "properties": {
+        "signed": { "type": "boolean" },
+        "algorithm": { "type": ["string", "null"] },
+        "key_id": { "type": ["string", "null"] },
+        "public_key_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "signed_payload_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "value": { "type": ["string", "null"] }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent_receipt_sha256", "chain_seq"],
+      "properties": {
+        "parent_receipt_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "chain_seq": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

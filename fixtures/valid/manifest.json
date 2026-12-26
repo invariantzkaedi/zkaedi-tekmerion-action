@@ -1,0 +1,58 @@
+{
+  "schema_version": "zkaedi.zep.manifest/0.1.0",
+  "manifest_id": "conformance-valid-001",
+  "created_at_utc": "2026-12-26T00:00:00Z",
+  "subject": {
+    "name": "tekmerion-conformance-bundle",
+    "kind": "directory",
+    "version": "0.1.0-rc.1"
+  },
+  "artifacts": [
+    {
+      "path": "hello.txt",
+      "size_bytes": 50,
+      "sha256": "bf9f24a2de786549f0a48178a2c55273c5c646019385b39810bd83aa4cea9d48",
+      "blake3": null
+    },
+    {
+      "path": "metadata.json",
+      "size_bytes": 61,
+      "sha256": "43ee2d21174a23cac42257abb57d822bb347681d29fdf51c822ce550220c89cd",
+      "blake3": null
+    }
+  ],
+  "collection_sha256": "0c982d7a474fed3d50ec39d02df2bbc371563f7d88f843726587cca69d522fc5",
+  "evaluator": {
+    "name": "zkaedi-tekmerion",
+    "version": "0.1.0-rc.1",
+    "language": "JavaScript-ESM",
+    "entrypoint_sha256": "18b5b957da315d0587f66317f50a0069d76bcf35b86dc52e671aa806b374da5e"
+  },
+  "environment": {
+    "os": "win32-10.0.26300",
+    "arch": "x64",
+    "runtime": "node-v26.13.1",
+    "offline": true
+  },
+  "qualification": {
+    "scope": "artifact_integrity",
+    "tests_executed": [
+      "zep-01-digest",
+      "zep-02-jcs",
+      "zep-03-ed25519"
+    ],
+    "passed": [
+      "zep-01-digest",
+      "zep-02-jcs",
+      "zep-03-ed25519"
+    ],
+    "failed": [],
+    "skipped": [],
+    "unknowns": [],
+    "status": "PASS"
+  },
+  "lineage": {
+    "parent_receipt_sha256": null,
+    "chain_seq": 0
+  }
+}

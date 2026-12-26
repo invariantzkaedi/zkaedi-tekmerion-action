@@ -1,0 +1,68 @@
+{
+  "schema_version": "zkaedi.tekmerion.ci_matrix/1.0.0",
+  "architecture_normalization_map": {
+    "x86_64": "x86_64",
+    "amd64": "x86_64",
+    "x86-64": "x86_64",
+    "x64": "x86_64",
+    "arm64": "arm64",
+    "aarch64": "arm64"
+  },
+  "lanes": [
+    {
+      "lane": "linux-x64-node24-py312",
+      "runner": "ubuntu-latest",
+      "tier": "required",
+      "expected_os": "Linux",
+      "expected_arch_norm": "x86_64",
+      "accepted_raw_arches": ["x86_64", "AMD64"],
+      "expected_node_major": 24,
+      "expected_python_minor": "3.12",
+      "test_scope": "full_action_cli_and_verifier"
+    },
+    {
+      "lane": "windows-x64-node24-py312",
+      "runner": "windows-latest",
+      "tier": "required",
+      "expected_os": "Windows",
+      "expected_arch_norm": "x86_64",
+      "accepted_raw_arches": ["AMD64", "x86_64"],
+      "expected_node_major": 24,
+      "expected_python_minor": "3.12",
+      "test_scope": "full_action_cli_and_verifier"
+    },
+    {
+      "lane": "macos-arm64-node24-py312",
+      "runner": "macos-latest",
+      "tier": "required",
+      "expected_os": "Darwin",
+      "expected_arch_norm": "arm64",
+      "accepted_raw_arches": ["arm64", "aarch64"],
+      "expected_node_major": 24,
+      "expected_python_minor": "3.12",
+      "test_scope": "full_action_cli_and_verifier"
+    },
+    {
+      "lane": "linux-arm64-node24-py312",
+      "runner": "ubuntu-24.04-arm",
+      "tier": "extended",
+      "expected_os": "Linux",
+      "expected_arch_norm": "arm64",
+      "accepted_raw_arches": ["aarch64", "arm64"],
+      "expected_node_major": 24,
+      "expected_python_minor": "3.12",
+      "test_scope": "full_action_cli_and_verifier"
+    },
+    {
+      "lane": "linux-x64-floor-node22-py311",
+      "runner": "ubuntu-latest",
+      "tier": "compatibility-floor",
+      "expected_os": "Linux",
+      "expected_arch_norm": "x86_64",
+      "accepted_raw_arches": ["x86_64", "AMD64"],
+      "expected_node_major": 22,
+      "expected_python_minor": "3.11",
+      "test_scope": "cli_and_verifier_compatibility_floor"
+    }
+  ]
+}

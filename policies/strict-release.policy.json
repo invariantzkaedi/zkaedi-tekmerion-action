@@ -1,0 +1,16 @@
+{
+  "schema_version": "zkaedi.zep.policy/0.1.0",
+  "policy_id": "strict-release",
+  "require_signature": true,
+  "allowed_algorithms": ["Ed25519"],
+  "trusted_key_ids": [],
+  "reject_revoked_keys": true,
+  "reject_expired_keys": true,
+  "require_non_empty_tests": true,
+  "fail_on_failed_tests": true,
+  "fail_on_skipped_tests": true,
+  "fail_on_unknowns": true,
+  "require_independent_review": true,
+  "require_authorization_for_release": true,
+  "required_scopes": ["artifact_integrity", "ci_qualification"]
+}

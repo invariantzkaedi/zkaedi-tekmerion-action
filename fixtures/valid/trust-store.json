@@ -1,0 +1,15 @@
+{
+  "schema_version": "zkaedi.zep.trust_store/0.1.0",
+  "keys": [
+    {
+      "key_id": "tekmerion-fixture-pub-01",
+      "algorithm": "Ed25519",
+      "purpose": "signing",
+      "public_key_hex": "bfd8bee9b71285d966a61650cfb510155b7d5b9c09c92176fc800a51d522031b",
+      "public_key_sha256": "6a97311f98f979392bba1b33b9a08257afb8e66245448f5342b563bda52f171d",
+      "status": "active",
+      "valid_from_utc": "2025-01-01T00:00:00Z",
+      "valid_until_utc": "2035-01-01T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Enforce consistent cross-platform LF line endings (E01 / MG-F01)
+* text=auto eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.hex text eol=lf
+LICENSE text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.zip binary
+*.bin binary
+*.bundle binary
+*.png binary

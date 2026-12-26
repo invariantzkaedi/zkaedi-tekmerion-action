@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": "zkaedi.tekmerion.e3_evidence_bundle/1.1.0",
+  "description": "Fail-closed E3 hosted qualification receipt schema with per-lane OS/arch/runtime correspondence and native zkaedi.zep.receipt/0.1.0 independent receipt reconciliation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at_utc",
+    "evidence_classification",
+    "repository_identity",
+    "workflow_execution",
+    "runner_lanes",
+    "cross_platform_reconciliation",
+    "independent_reconciliation",
+    "diagnostic_records",
+    "field_provenance",
+    "overall_verdict",
+    "authorization"
+  ],
+  "properties": {
+    "schema_version": { "const": "zkaedi.tekmerion.e3_evidence_bundle/1.1.0" },
+    "generated_at_utc": { "type": "string", "minLength": 20 },
+    "evidence_classification": {
+      "enum": [
+        "SYNTHETIC_LOCAL_CONFORMANCE_DRY_RUN",
+        "AUTHENTIC_HOSTED_E3_OBSERVATION",
+        "DIAGNOSTIC_FAILURE_ARCHIVE"
+      ]
+    },
+    "repository_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "visibility", "commit_oid", "tree_oid", "tag_or_ref", "matches_approved_local_identity"],
+      "properties": {
+        "repository": { "type": "string", "pattern": "^[^/]+/[^/]+$" },
+        "visibility": { "enum": ["private", "public"] },
+        "commit_oid": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "tree_oid": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "tag_or_ref": { "type": "string", "minLength": 1 },
+        "matches_approved_local_identity": { "type": "boolean" }
+      }
+    },
+    "workflow_execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow_path", "workflow_file_sha256", "workflow_run_id", "workflow_run_attempt", "actions_runtime_verified", "run_url"],
+      "properties": {
+        "workflow_path": { "const": ".github/workflows/ci.yml" },
+        "workflow_file_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "workflow_run_id": { "type": "string", "pattern": "^[0-9]+$" },
+        "workflow_run_attempt": { "type": "integer", "minimum": 1 },
+        "actions_runtime_verified": { "enum": ["node24"] },
+        "run_url": { "type": "string", "minLength": 1 }
+      }
+    },
+    "runner_lanes": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "allOf": [
+        { "contains": { "type": "object", "properties": { "lane": { "const": "linux-x64-node24-py312" } }, "required": ["lane"] } },
+        { "contains": { "type": "object", "properties": { "lane": { "const": "windows-x64-node24-py312" } }, "required": ["lane"] } },
+        { "contains": { "type": "object", "properties": { "lane": { "const": "macos-arm64-node24-py312" } }, "required": ["lane"] } },
+        { "contains": { "type": "object", "properties": { "lane": { "const": "linux-arm64-node24-py312" } }, "required": ["lane"] } },
+        { "contains": { "type": "object", "properties": { "lane": { "const": "linux-x64-floor-node22-py311" } }, "required": ["lane"] } }
+      ],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lane",
+          "tier",
+          "execution_status",
+          "observed_os",
+          "observed_arch",
+          "normalized_arch",
+          "observed_node_version",
+          "observed_python_version",
+          "tests_passed_count",
+          "tests_skipped_count",
+          "tests_total_count",
+          "exit_status",
+          "release_subject_sha256",
+          "cyclonedx_sha256",
+          "spdx_sha256"
+        ],
+        "properties": {
+          "lane": {
+            "enum": [
+              "linux-x64-node24-py312",
+              "windows-x64-node24-py312",
+              "macos-arm64-node24-py312",
+              "linux-arm64-node24-py312",
+              "linux-x64-floor-node22-py311"
+            ]
+          },
+          "tier": { "enum": ["required", "extended", "compatibility-floor"] },
+          "execution_status": { "enum": ["PASS", "FAIL", "CANCELLED", "INCOMPLETE", "SKIPPED"] },
+          "observed_os": { "enum": ["Linux", "Windows", "Darwin"] },
+          "observed_arch": { "type": "string", "minLength": 1 },
+          "normalized_arch": { "enum": ["x86_64", "arm64"] },
+          "observed_node_version": { "type": "string", "pattern": "^v?(22|24)\\.\\d+\\.\\d+" },
+          "observed_python_version": { "type": "string", "pattern": "^3\\.(11|12|13)\\.\\d+" },
+          "tests_passed_count": { "type": "integer", "minimum": 0 },
+          "tests_skipped_count": { "type": "integer", "minimum": 0 },
+          "tests_total_count": { "type": "integer", "minimum": 0 },
+          "exit_status": { "type": "integer", "minimum": 0 },
+          "release_subject_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+          "cyclonedx_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+          "spdx_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "cross_platform_reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "all_lanes_exit_zero",
+        "all_subject_sha256_identical",
+        "all_cyclonedx_sha256_identical",
+        "all_spdx_sha256_identical",
+        "canonical_subject_sha256"
+      ],
+      "properties": {
+        "all_lanes_exit_zero": { "type": "boolean" },
+        "all_subject_sha256_identical": { "type": "boolean" },
+        "all_cyclonedx_sha256_identical": { "type": "boolean" },
+        "all_spdx_sha256_identical": { "type": "boolean" },
+        "canonical_subject_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "independent_reconciliation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verifier", "verdict"],
+      "properties": {
+        "verifier": { "type": "string", "minLength": 1 },
+        "verdict": { "enum": ["PASS", "FAIL", "INCOMPLETE"] }
+      }
+    },
+    "diagnostic_records": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lane", "status", "summary"],
+        "properties": {
+          "lane": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["PASS", "FAIL", "CANCELLED", "INCOMPLETE", "SKIPPED"] },
+          "summary": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "field_provenance": { "type": "object" },
+    "overall_verdict": { "enum": ["PASS", "FAIL", "INCOMPLETE"] },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hosted_qualification", "oidc_attestation_authorized", "release_permitted"],
+      "properties": {
+        "hosted_qualification": { "enum": ["PASS_HELD", "FAIL", "INCOMPLETE"] },
+        "oidc_attestation_authorized": { "const": false },
+        "release_permitted": { "const": false }
+      }
+    }
+  }
+}

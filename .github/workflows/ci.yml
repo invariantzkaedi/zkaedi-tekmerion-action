@@ -1,0 +1,194 @@
+name: CI Qualification Matrix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  qualify:
+    name: ${{ matrix.lane }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            lane: linux-x64-node24-py312
+            node: "24"
+            python: "3.12"
+            tier: required
+            run_action_smoke: true
+          - os: windows-latest
+            lane: windows-x64-node24-py312
+            node: "24"
+            python: "3.12"
+            tier: required
+            run_action_smoke: true
+          - os: macos-latest
+            lane: macos-arm64-node24-py312
+            node: "24"
+            python: "3.12"
+            tier: required
+            run_action_smoke: true
+          - os: ubuntu-24.04-arm
+            lane: linux-arm64-node24-py312
+            node: "24"
+            python: "3.12"
+            tier: extended
+            run_action_smoke: true
+          - os: ubuntu-latest
+            lane: linux-x64-floor-node22-py311
+            node: "22"
+            python: "3.11"
+            tier: compatibility-floor
+            run_action_smoke: true
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 (node24)
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Record observed runner OS, arch, and runtime versions
+        id: telemetry
+        shell: bash
+        run: |
+          mkdir -p "${{ runner.temp }}/records"
+          python -O -B scripts/collect_ci_lane_evidence.py emit-telemetry \
+            --lane "${{ matrix.lane }}" \
+            --tier "${{ matrix.tier }}" \
+            --run-id "${{ github.run_id }}" \
+            --run-attempt "${{ github.run_attempt }}" \
+            --commit-oid "${{ github.sha }}" \
+            --out "${{ runner.temp }}/telemetry.json"
+
+      - name: Audit workflows, Action runtime, and pinned dependencies
+        id: audit
+        shell: bash
+        run: |
+          python -O -B scripts/collect_ci_lane_evidence.py run-suite \
+            --suite audit \
+            --record-out "${{ runner.temp }}/records/audit.json" \
+            -- python -O -B scripts/audit_workflows.py
+
+      - name: Run Node.js core & integration tests
+        id: node_tests
+        shell: bash
+        run: |
+          python -O -B scripts/collect_ci_lane_evidence.py run-suite \
+            --suite node_tests \
+            --record-out "${{ runner.temp }}/records/node_tests.json" \
+            -- node --test tests/*.test.mjs
+
+      - name: Run published cryptographic KAT vectors
+        id: kats
+        shell: bash
+        run: |
+          python -O -B scripts/collect_ci_lane_evidence.py run-suite \
+            --suite kats \
+            --record-out "${{ runner.temp }}/records/kats.json" \
+            -- node src/cli.mjs kat
+
+      - name: Run independent Python verifier & RC3 delivery suite (-O -B)
+        id: py_tests
+        shell: bash
+        run: |
+          python -O -B scripts/collect_ci_lane_evidence.py run-suite \
+            --suite py_tests \
+            --record-out "${{ runner.temp }}/records/py_tests.json" \
+            -- python -O -B -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Build deterministic release subject and verify two-root reproduction
+        id: subject_build
+        shell: bash
+        run: |
+          python -O -B scripts/collect_ci_lane_evidence.py run-suite \
+            --suite subject_build \
+            --record-out "${{ runner.temp }}/records/subject_build.json" \
+            -- python -O -B scripts/build_release_subject.py --mode build --source-dir . --out-zip "${{ runner.temp }}/dist/zkaedi-tekmerion-source.zip" --sbom-dir "${{ runner.temp }}/dist" --manifest-out "${{ runner.temp }}/dist/release-subject-manifest.json"
+          python -O -B scripts/build_release_subject.py --mode verify-two-root --source-dir .
+
+      - name: Smoke-test GitHub Action entrypoint against valid conformance fixture
+        id: smoke
+        if: matrix.run_action_smoke
+        uses: ./
+        with:
+          mode: verify
+          artifact: fixtures/valid/artifact
+          manifest: fixtures/valid/manifest.json
+          signature: fixtures/valid/manifest.sig.json
+          trusted-key: fixtures/valid/trust-store.json
+          policy: policies/default-verify.policy.json
+          output: "${{ runner.temp }}/hosted-receipt.json"
+
+      - name: Enforce decoupled HOLD and independently reconcile native receipt
+        id: reconcile
+        shell: bash
+        run: |
+          test "${{ steps.smoke.outputs.integrity }}" = "PASS"
+          test "${{ steps.smoke.outputs.authenticity }}" = "PASS"
+          test "${{ steps.smoke.outputs.qualification }}" = "PASS"
+          test "${{ steps.smoke.outputs.authorization }}" = "HOLD"
+          python -O -B scripts/collect_ci_lane_evidence.py run-suite \
+            --suite reconcile \
+            --record-out "${{ runner.temp }}/records/reconcile.json" \
+            -- python -O -B verifier/tekmerion_verifier.py \
+              --artifact fixtures/valid/artifact \
+              --manifest fixtures/valid/manifest.json \
+              --signature fixtures/valid/manifest.sig.json \
+              --trusted-key fixtures/valid/trust-store.json \
+              --policy policies/default-verify.policy.json \
+              --producer-receipt "${{ runner.temp }}/hosted-receipt.json" \
+              --output "${{ runner.temp }}/independent-receipt.json"
+
+      - name: Finalize lane test_results.json (always runs, never masks failure)
+        id: finalize_results
+        if: always()
+        shell: bash
+        run: |
+          python -O -B scripts/collect_ci_lane_evidence.py finalize-test-results \
+            --lane "${{ matrix.lane }}" \
+            --job-status "${{ job.status }}" \
+            --records-dir "${{ runner.temp }}/records" \
+            --step "telemetry=${{ steps.telemetry.outcome }}" \
+            --step "audit=${{ steps.audit.outcome }}" \
+            --step "node_tests=${{ steps.node_tests.outcome }}" \
+            --step "kats=${{ steps.kats.outcome }}" \
+            --step "py_tests=${{ steps.py_tests.outcome }}" \
+            --step "subject_build=${{ steps.subject_build.outcome }}" \
+            --step "smoke=${{ steps.smoke.outcome }}" \
+            --step "reconcile=${{ steps.reconcile.outcome }}" \
+            --out "${{ runner.temp }}/test_results.json"
+
+      - name: Upload lane telemetry, test results, receipts, and SBOMs (always runs)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
+        with:
+          name: "e3-lane-${{ matrix.lane }}"
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/telemetry.json
+            ${{ runner.temp }}/test_results.json
+            ${{ runner.temp }}/hosted-receipt.json
+            ${{ runner.temp }}/independent-receipt.json
+            ${{ runner.temp }}/dist/release-subject-manifest.json
+            ${{ runner.temp }}/dist/sbom.cdx.json
+            ${{ runner.temp }}/dist/sbom.spdx.json
+          retention-days: 30

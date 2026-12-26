@@ -1,0 +1,143 @@
+name: Public Sigstore TUF and Rekor Attestation Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      originating_run_id:
+        description: "Numeric workflow run_id from oidc-attestation.yml that uploaded the subject"
+        required: true
+        type: string
+      expected_subject_sha256:
+        description: "64-hex SHA-256 digest of the qualified subject archive"
+        required: true
+        type: string
+      expected_source_digest:
+        description: "40-hex Git commit SHA of the qualified source tree"
+        required: true
+        type: string
+      artifact_name:
+        description: "Artifact name uploaded by oidc-attestation.yml"
+        required: true
+        default: "tekmerion-attestation-subject"
+        type: string
+      subject_filename:
+        description: "Subject archive filename inside the artifact"
+        required: true
+        default: "zkaedi-tekmerion-source.zip"
+        type: string
+      signer_workflow_path:
+        description: "Workflow path expected as OIDC signer identity"
+        required: true
+        default: ".github/workflows/oidc-attestation.yml"
+        type: string
+
+permissions: {}
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  verify-attestations:
+    name: Verify Public Sigstore TUF/Rekor Provenance, SPDX, CycloneDX & Reconcile Receipt
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    steps:
+      - name: Checkout verification tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: "3.12"
+
+      - name: Download qualified subject from explicit originating run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8 (node24)
+        with:
+          name: "${{ inputs.artifact_name }}"
+          run-id: "${{ inputs.originating_run_id }}"
+          github-token: "${{ github.token }}"
+          repository: "${{ github.repository }}"
+          path: "${{ runner.temp }}/verify"
+
+      - name: Validate linked inputs and subject SHA-256 before attestation checks
+        shell: bash
+        run: |
+          python -O -B -c "import re, sys; ok = bool(re.fullmatch(r'[0-9]+', sys.argv[1]) and re.fullmatch(r'[0-9a-f]{64}', sys.argv[2]) and re.fullmatch(r'[0-9a-f]{40}', sys.argv[3])); raise SystemExit(0 if ok else 1)" \
+            "${{ inputs.originating_run_id }}" \
+            "${{ inputs.expected_subject_sha256 }}" \
+            "${{ inputs.expected_source_digest }}"
+          actual="$(sha256sum "${{ runner.temp }}/verify/${{ inputs.subject_filename }}" | awk '{print $1}')"
+          test "${actual}" = "${{ inputs.expected_subject_sha256 }}"
+          mkdir -p "${{ runner.temp }}/verify-results"
+
+      - name: Verify SLSA v1 build provenance via Public Sigstore TUF/Rekor
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify "${{ runner.temp }}/verify/${{ inputs.subject_filename }}" \
+            --repo "${{ github.repository }}" \
+            --signer-workflow "${{ github.repository }}/${{ inputs.signer_workflow_path }}" \
+            --source-digest "${{ inputs.expected_source_digest }}" \
+            --deny-self-hosted-runners \
+            --predicate-type "https://slsa.dev/provenance/v1" \
+            --format json > "${{ runner.temp }}/verify-results/provenance.verify.json"
+
+      - name: Verify SPDX 2.3 SBOM attestation via Public Sigstore TUF/Rekor
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify "${{ runner.temp }}/verify/${{ inputs.subject_filename }}" \
+            --repo "${{ github.repository }}" \
+            --signer-workflow "${{ github.repository }}/${{ inputs.signer_workflow_path }}" \
+            --source-digest "${{ inputs.expected_source_digest }}" \
+            --deny-self-hosted-runners \
+            --predicate-type "https://spdx.dev/Document/v2.3" \
+            --format json > "${{ runner.temp }}/verify-results/spdx.verify.json"
+
+      - name: Verify CycloneDX 1.5 SBOM attestation via Public Sigstore TUF/Rekor
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify "${{ runner.temp }}/verify/${{ inputs.subject_filename }}" \
+            --repo "${{ github.repository }}" \
+            --signer-workflow "${{ github.repository }}/${{ inputs.signer_workflow_path }}" \
+            --source-digest "${{ inputs.expected_source_digest }}" \
+            --deny-self-hosted-runners \
+            --predicate-type "https://cyclonedx.org/bom" \
+            --format json > "${{ runner.temp }}/verify-results/cyclonedx.verify.json"
+
+      - name: Reconcile consolidated public Sigstore receipt (retains HOLD authorization)
+        shell: bash
+        run: |
+          python -O -B scripts/reconcile_attestation_receipt.py \
+            --repository "${{ github.repository }}" \
+            --source-commit "${{ inputs.expected_source_digest }}" \
+            --workflow-identity "${{ github.repository }}/${{ inputs.signer_workflow_path }}" \
+            --originating-run-id "${{ inputs.originating_run_id }}" \
+            --verifier-run-id "${{ github.run_id }}" \
+            --subject-path "${{ runner.temp }}/verify/${{ inputs.subject_filename }}" \
+            --manifest-path "${{ runner.temp }}/verify/release-subject-manifest.json" \
+            --spdx-path "${{ runner.temp }}/verify/sbom.spdx.json" \
+            --cyclonedx-path "${{ runner.temp }}/verify/sbom.cdx.json" \
+            --provenance-verify-json "${{ runner.temp }}/verify-results/provenance.verify.json" \
+            --spdx-verify-json "${{ runner.temp }}/verify-results/spdx.verify.json" \
+            --cyclonedx-verify-json "${{ runner.temp }}/verify-results/cyclonedx.verify.json" \
+            --expected-subject-sha256 "${{ inputs.expected_subject_sha256 }}" \
+            --trust-domain public-rekor \
+            --evidence-mode hosted-external-cli \
+            --out "${{ runner.temp }}/verify-results/attestation-verification-receipt.json"
+
+      - name: Upload consolidated attestation verification receipt and raw verify outputs (always runs)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
+        with:
+          name: "attestation-verification-receipt-${{ inputs.originating_run_id }}"
+          if-no-files-found: warn
+          path: "${{ runner.temp }}/verify-results"
+          retention-days: 30

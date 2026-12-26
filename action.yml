@@ -1,0 +1,54 @@
+name: "ZKAEDI TEKMERION — Evidence Verification"
+description: "Fail-closed SHA-256 and Ed25519 evidence verification under ZEP v0.1.0 with decoupled release authorization."
+author: "invariantzkaedi"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  mode:
+    description: "Execution mode: 'verify' (fail-closed evidence verification) or 'manifest-unsigned' (generate unsigned ZEP manifest)"
+    required: false
+    default: "verify"
+  artifact:
+    description: "File or directory artifact collection to evaluate"
+    required: true
+  manifest:
+    description: "Expected ZEP v0.1.0 evidence manifest JSON path or inline JSON"
+    required: false
+    default: ""
+  signature:
+    description: "Detached ZEP v0.1.0 Ed25519 signature JSON path or inline JSON"
+    required: false
+    default: ""
+  trusted-key:
+    description: "Trusted Ed25519 public key (64-char hex or SPKI PEM) or ZEP trust-store JSON"
+    required: false
+    default: ""
+  policy:
+    description: "Qualification policy JSON path or inline JSON"
+    required: false
+    default: ""
+  output:
+    description: "Local destination path for the generated ZEP receipt JSON"
+    required: false
+    default: "tekmerion-receipt.json"
+
+outputs:
+  integrity:
+    description: "Artifact integrity disposition (PASS | FAIL | NOT_RUN)"
+  authenticity:
+    description: "Signature authenticity disposition (PASS | FAIL | NOT_CONFIGURED | UNVERIFIED | REVOKED | EXPIRED)"
+  qualification:
+    description: "Scoped qualification disposition (PASS | FAIL | PARTIAL | INCONCLUSIVE | NOT_RUN)"
+  receipt-path:
+    description: "Filesystem path of the emitted ZEP receipt JSON"
+  receipt-sha256:
+    description: "SHA-256 digest of the canonical JCS ZEP receipt"
+  authorization:
+    description: "Decoupled release authorization disposition (defaults to HOLD)"
+
+runs:
+  using: "node24"
+  main: "src/action.mjs"

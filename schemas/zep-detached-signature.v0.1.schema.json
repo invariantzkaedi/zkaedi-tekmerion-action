@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zkaedi.org/schemas/zep-detached-signature.v0.1.schema.json",
+  "title": "ZEP v0.1.0 Detached Signature Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "algorithm",
+    "domain_separator",
+    "key_id",
+    "public_key_sha256",
+    "payload_sha256",
+    "signature_hex",
+    "signed_at_utc"
+  ],
+  "properties": {
+    "schema_version": { "const": "zkaedi.zep.signature/0.1.0" },
+    "algorithm": { "const": "Ed25519" },
+    "domain_separator": { "const": "ZEP-v0.1.0-SIG\n" },
+    "key_id": { "type": "string", "minLength": 1 },
+    "public_key_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "payload_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "signature_hex": { "type": "string", "pattern": "^[0-9a-f]{128}$" },
+    "signed_at_utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" }
+  }
+}

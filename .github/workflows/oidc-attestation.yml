@@ -1,0 +1,118 @@
+name: Public OIDC Provenance and SBOM Attestation
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  build-and-qualify:
+    name: Build Deterministic Release Subject (Read-Only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      artifact-sha256: ${{ steps.digest.outputs.sha256 }}
+      source-commit: ${{ steps.digest.outputs.source_commit }}
+      run-id: ${{ steps.digest.outputs.run_id }}
+      sbom-cdx-sha256: ${{ steps.digest.outputs.sbom_cdx_sha256 }}
+      sbom-spdx-sha256: ${{ steps.digest.outputs.sbom_spdx_sha256 }}
+    steps:
+      - name: Checkout immutable release ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 (node24)
+        with:
+          node-version: "24"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: "3.12"
+
+      - name: Run full qualification and deterministic subject build
+        shell: bash
+        run: |
+          python -O -B scripts/audit_workflows.py
+          node --test tests/*.test.mjs
+          node src/cli.mjs kat
+          python -O -B -m unittest discover -s tests -p "test_*.py" -v
+          python -O -B scripts/build_release_subject.py \
+            --mode build \
+            --source-dir . \
+            --out-zip "${{ runner.temp }}/dist/zkaedi-tekmerion-source.zip" \
+            --sbom-dir "${{ runner.temp }}/dist" \
+            --manifest-out "${{ runner.temp }}/dist/release-subject-manifest.json"
+          python -O -B scripts/build_release_subject.py \
+            --mode verify-two-root \
+            --source-dir .
+
+      - name: Record immutable subject, SBOM, commit, and run identifiers
+        id: digest
+        shell: bash
+        run: |
+          sha="$(sha256sum "${{ runner.temp }}/dist/zkaedi-tekmerion-source.zip" | awk '{print $1}')"
+          cdx_sha="$(sha256sum "${{ runner.temp }}/dist/sbom.cdx.json" | awk '{print $1}')"
+          spdx_sha="$(sha256sum "${{ runner.temp }}/dist/sbom.spdx.json" | awk '{print $1}')"
+          echo "sha256=${sha}" >> "${GITHUB_OUTPUT}"
+          echo "sbom_cdx_sha256=${cdx_sha}" >> "${GITHUB_OUTPUT}"
+          echo "sbom_spdx_sha256=${spdx_sha}" >> "${GITHUB_OUTPUT}"
+          echo "source_commit=${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "run_id=${GITHUB_RUN_ID}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload deterministic build subject, matched SBOMs, and manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (node24)
+        with:
+          name: tekmerion-attestation-subject
+          path: |
+            ${{ runner.temp }}/dist/zkaedi-tekmerion-source.zip
+            ${{ runner.temp }}/dist/sbom.cdx.json
+            ${{ runner.temp }}/dist/sbom.spdx.json
+            ${{ runner.temp }}/dist/release-subject-manifest.json
+          retention-days: 14
+
+  attest-external-oidc:
+    name: Mint Public Sigstore Provenance and SBOM Attestations (Protected Environment)
+    needs: [build-and-qualify]
+    runs-on: ubuntu-latest
+    environment: external-attestation
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download qualified build subject from same run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8 (node24)
+        with:
+          name: tekmerion-attestation-subject
+          path: "${{ runner.temp }}/subject"
+
+      - name: Verify downloaded subject matches qualified SHA-256 before OIDC signing
+        shell: bash
+        run: |
+          actual="$(sha256sum "${{ runner.temp }}/subject/zkaedi-tekmerion-source.zip" | awk '{print $1}')"
+          test "${actual}" = "${{ needs.build-and-qualify.outputs.artifact-sha256 }}"
+
+      - name: Attest SLSA v1 Build Provenance via Public Sigstore OIDC
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: "${{ runner.temp }}/subject/zkaedi-tekmerion-source.zip"
+
+      - name: Attest SPDX 2.3 SBOM via Public Sigstore OIDC
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: "${{ runner.temp }}/subject/zkaedi-tekmerion-source.zip"
+          sbom-path: "${{ runner.temp }}/subject/sbom.spdx.json"
+
+      - name: Attest CycloneDX 1.5 SBOM via Public Sigstore OIDC
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: "${{ runner.temp }}/subject/zkaedi-tekmerion-source.zip"
+          sbom-path: "${{ runner.temp }}/subject/sbom.cdx.json"

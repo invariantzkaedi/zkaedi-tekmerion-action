@@ -1,0 +1,8 @@
+# Known Limitations (`0.1.0-rc.3`)
+
+1. **BLAKE3 (`P1`) Not Bundled in Zero-Dependency Runtime:** `0.1.0-rc.3` uses `SHA-256` (`P0`) exclusively to maintain zero external dependencies. Any manifest containing a non-null `blake3` field fails closed (`UNSUPPORTED_BLAKE3_CLAIM_REQUIRES_VERIFIED_PROVIDER`) rather than silently skipping verification.
+2. **Verification-Only Public GitHub Action:** `action.yml` supports `verify` and `manifest-unsigned` only. Signing (`cli.mjs sign-detached`) is intended solely for isolated, protected signing environments.
+3. **Platform Support Matrix:** Configured and verified across Windows x64, Linux x64, macOS ARM64, Linux ARM64 (`Node 24`), and Linux x64 (`Node 22 + Python 3.11` CLI floor) via `.github/workflows/ci.yml`. Public repository CI & Public Good Sigstore TUF/Rekor attestations execute upon authorized publication of the public repository.
+4. **Pure-Python Ed25519 Throughput:** The independent Python verifier (`verifier/ed25519_pure.py`) prioritizes zero-dependency auditability over C speed (~5–50 ms per signature check depending on warm cache); bulk artifact hashing still streams at >1 GB/s via C-backed `hashlib.sha256`.
+5. **External Trust Custody:** Default behavior sets `authorization: "HOLD"` and `release_permitted: false`. Downstream human or governance approval is required to authorize production release.
+6. **Public Provenance & Marketplace Status:** Protected OIDC provenance and SBOM attestation workflows (`.github/workflows/oidc-attestation.yml` and `.github/workflows/attestation-verify.yml`) require explicit environment authorization (`release-attestation`) on public releases. GitHub Marketplace publication remains held until public repository release authorization.

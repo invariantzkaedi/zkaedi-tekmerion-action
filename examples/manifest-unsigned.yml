@@ -1,0 +1,20 @@
+name: Generate Unsigned ZEP Manifest
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Emit unsigned ZEP manifest for offline/protected signing
+        uses: invariantzkaedi/zkaedi-tekmerion-action@v0.1.0-rc.3 # pin to full commit SHA in production
+        with:
+          mode: manifest-unsigned
+          artifact: dist/
+          output: evidence/manifest.unsigned.json

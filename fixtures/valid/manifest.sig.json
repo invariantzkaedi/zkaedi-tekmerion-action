@@ -1,0 +1,10 @@
+{
+  "schema_version": "zkaedi.zep.signature/0.1.0",
+  "algorithm": "Ed25519",
+  "domain_separator": "ZEP-v0.1.0-SIG\n",
+  "key_id": "tekmerion-fixture-pub-01",
+  "public_key_sha256": "6a97311f98f979392bba1b33b9a08257afb8e66245448f5342b563bda52f171d",
+  "payload_sha256": "a16c987f1919aa503b3228f231d646f7f8136bd62a429fb63d8da8e7e458dc3d",
+  "signature_hex": "6e4bf1698802d3fd1bfd57be1b733d9673966545f64801356f66784390af0c6b312c98f1d900834cf0dff07d279be55b6f2d9db8ce8c560e4c3ab7dcaa3cdb0f",
+  "signed_at_utc": "2026-12-26T00:00:00Z"
+}

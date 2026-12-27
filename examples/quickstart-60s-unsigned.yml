@@ -1,0 +1,33 @@
+name: TEKMERION 60-Second Zero-Key Integrity Trial
+on: [pull_request, workflow_dispatch]
+permissions: {}
+
+jobs:
+  manifest-preview:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build project artifacts
+        shell: bash
+        run: |
+          mkdir -p dist
+          echo "example-release-artifact" > dist/app.txt
+
+      - name: Emit deterministic ZEP manifest (zero key setup)
+        id: manifest
+        uses: invariantzkaedi/zkaedi-tekmerion-action@7af594d580c990805fa4fab28c0a0f93107d0d2c # v0.1.0
+        with:
+          mode: manifest-unsigned
+          artifact: dist
+          output: "${{ runner.temp }}/manifest.unsigned.json"
+
+      - name: Print canonical JCS digest
+        shell: bash
+        run: |
+          echo "Integrity: ${{ steps.manifest.outputs.integrity }}"
+          echo "Canonical Manifest SHA-256: ${{ steps.manifest.outputs.receipt-sha256 }}"
+          echo "Authorization: ${{ steps.manifest.outputs.authorization }}"

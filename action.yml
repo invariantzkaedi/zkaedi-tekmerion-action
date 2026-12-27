@@ -8,7 +8,7 @@ branding:
 
 inputs:
   mode:
-    description: "Execution mode: 'verify' (fail-closed evidence verification) or 'manifest-unsigned' (generate unsigned ZEP manifest)"
+    description: "Execution mode: 'verify', 'verify-sigstore', or 'manifest-unsigned'"
     required: false
     default: "verify"
   artifact:
@@ -28,6 +28,22 @@ inputs:
     default: ""
   policy:
     description: "Qualification policy JSON path or inline JSON"
+    required: false
+    default: ""
+  bundle:
+    description: "Offline Sigstore bundle (.sigstore.json) path or inline JSON (used when mode=verify-sigstore)"
+    required: false
+    default: ""
+  trusted-ca:
+    description: "Trusted Fulcio CA PEM or Sigstore trusted_root JSON/JSONL path or inline content for mode=verify-sigstore"
+    required: false
+    default: ""
+  expected-repo:
+    description: "Expected GitHub repository owner/repo or URI for mode=verify-sigstore"
+    required: false
+    default: ""
+  expected-workflow:
+    description: "Expected workflow signer URI substring for mode=verify-sigstore"
     required: false
     default: ""
   output:

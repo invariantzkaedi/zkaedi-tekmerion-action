@@ -164,6 +164,10 @@ export function verifyDetachedSignature({
     errors.push(`UNTRUSTED_KEY_ID:${sigDoc.key_id}`);
     return { disposition: "FAIL", signed: true, keyEntry: null, sigDoc, errors };
   }
+  if (keyEntry.purpose !== "signing") {
+    errors.push(`KEY_PURPOSE_MISMATCH:${sigDoc.key_id}:expected=signing,got=${keyEntry.purpose}`);
+    return { disposition: "FAIL", signed: true, keyEntry, sigDoc, errors };
+  }
   if (
     policy.trusted_key_ids.length > 0 &&
     !policy.trusted_key_ids.includes(sigDoc.key_id)

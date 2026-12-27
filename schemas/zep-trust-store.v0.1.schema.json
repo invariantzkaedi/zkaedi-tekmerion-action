@@ -16,7 +16,7 @@
         "properties": {
           "key_id": { "type": "string", "minLength": 1 },
           "algorithm": { "type": "string", "enum": ["Ed25519"] },
-          "purpose": { "type": "string", "enum": ["signing"] },
+          "purpose": { "type": "string", "enum": ["signing", "release_authorization"] },
           "public_key_hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "public_key_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "status": { "type": "string", "enum": ["active", "rotated", "revoked"] },

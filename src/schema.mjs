@@ -235,7 +235,7 @@ export function validateTrustStoreSchema(doc) {
       if (seenIds.has(k.key_id)) errors.push(`trust_store.keys[${idx}].key_id: duplicate '${k.key_id}'`);
       seenIds.add(k.key_id);
       if (k.algorithm !== "Ed25519") errors.push(`trust_store.keys[${idx}].algorithm: invalid`);
-      if (k.purpose !== "signing") errors.push(`trust_store.keys[${idx}].purpose: must be 'signing'`);
+      if (!["signing", "release_authorization"].includes(k.purpose)) errors.push(`trust_store.keys[${idx}].purpose: invalid`);
       if (typeof k.public_key_hex !== "string" || !SHA256_RE.test(k.public_key_hex)) errors.push(`trust_store.keys[${idx}].public_key_hex: invalid`);
       if (typeof k.public_key_sha256 !== "string" || !SHA256_RE.test(k.public_key_sha256)) errors.push(`trust_store.keys[${idx}].public_key_sha256: invalid`);
       if (!["active", "rotated", "revoked"].includes(k.status)) errors.push(`trust_store.keys[${idx}].status: invalid`);

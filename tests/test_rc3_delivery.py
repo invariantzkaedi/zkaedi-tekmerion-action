@@ -55,7 +55,7 @@ class TestRc3ProductDelivery(unittest.TestCase):
     def test_01_release_subject_two_root_determinism(self) -> None:
         res = verify_two_root_determinism(REPO_ROOT)
         self.assertTrue(res["ok"], f"Release subject two-root determinism failed: {res}")
-        self.assertEqual(res["member_count"], 30)
+        self.assertEqual(res["member_count"], 32)
 
     def test_02_native_receipt_integration_and_negative_controls(self) -> None:
         matrix = json.loads(MATRIX_PATH.read_text(encoding="utf-8"))
@@ -75,7 +75,7 @@ class TestRc3ProductDelivery(unittest.TestCase):
                 staging_dist,
                 staging_dist / "release-subject-manifest.json",
             )
-            self.assertEqual(subj_manifest["archive_content_identity"]["member_count"], 30)
+            self.assertEqual(subj_manifest["archive_content_identity"]["member_count"], 32)
 
             bundle_dir = td / "e3_bundle"
             write_utf8_lf(

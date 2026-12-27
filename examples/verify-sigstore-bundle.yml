@@ -1,0 +1,25 @@
+name: TEKMERION v0.2 Staged Offline Sigstore Bridge Preview
+on:
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  verify-sigstore-offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify offline .sigstore.json bundle into canonical ZEP receipt (staged v0.2 mode)
+        shell: bash
+        run: |
+          node src/cli.mjs verify-sigstore \
+            --artifact dist/app.tgz \
+            --bundle attestation.sigstore.json \
+            --trusted-ca fulcio-roots.pem \
+            --expected-repo "${{ github.repository }}" \
+            --require-github-hosted \
+            --output "${{ runner.temp }}/sigstore-zep-receipt.json"

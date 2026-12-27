@@ -12,9 +12,11 @@ import {
   verifyEvidenceBundle,
   writeReceiptFile,
 } from "./engine.mjs";
+import { evaluateDeploymentGate, signHumanApproval } from "./deployment-gate.mjs";
 import { toInTotoStatement } from "./interop.mjs";
 import { parseStrictJson } from "./jcs.mjs";
 import { runPublishedKatSuite } from "./kats.mjs";
+import { verifySigstoreBundle } from "./sigstore.mjs";
 
 function parseArgs(argv) {
   const flags = {};
@@ -134,6 +136,77 @@ function main() {
     process.exit(res.ok ? 0 : 1);
   }
 
+  if (cmd === "verify-sigstore") {
+    const bundleText = flags.bundle ? readOptionalFileOrValue(flags.bundle) : "";
+    const trustedCaPem = flags["trusted-ca"] ? readOptionalFileOrValue(flags["trusted-ca"]) : "";
+    const res = verifySigstoreBundle({
+      artifactPath: flags.artifact || "",
+      bundleDocOrText: bundleText,
+      trustedCaPem,
+      expectedRepo: flags["expected-repo"] || "",
+      expectedWorkflow: flags["expected-workflow"] || "",
+      expectedDigest: flags["expected-digest"] || "",
+      requireGithubHosted: flags["require-github-hosted"] === "true",
+      requirePublicVisibility: flags["require-public-visibility"] === "true",
+    });
+    if (flags.output) {
+      writeReceiptFile(flags.output, res.receipt);
+    }
+    console.log(JSON.stringify(res.receipt, null, 2));
+    process.exit(res.ok ? 0 : 1);
+  }
+
+  if (cmd === "sign-approval") {
+    const receiptText = fs.readFileSync(path.resolve(flags.receipt), "utf8");
+    const privPem = fs.readFileSync(path.resolve(flags["private-key"]), "utf8");
+    const pubSpec = readOptionalFileOrValue(flags["public-key"]);
+    const signed = signHumanApproval({
+      receiptDocOrText: receiptText,
+      environmentName: flags.environment || "production",
+      authorizer: flags.authorizer || "",
+      rationale: flags.rationale || "Independent human review completed",
+      expiresAtUtc: flags["expires-at-utc"] || null,
+      privateKeyPem: privPem,
+      publicKeyHexOrPem: pubSpec,
+      keyId: flags["key-id"] || "release-authorizer-v1",
+    });
+    if (flags["out-approval"]) {
+      const p = path.resolve(flags["out-approval"]);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, `${JSON.stringify(signed.approval, null, 2)}\n`, "utf8");
+    }
+    if (flags["out-sig"]) {
+      const p = path.resolve(flags["out-sig"]);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, `${JSON.stringify(signed.approvalSignature, null, 2)}\n`, "utf8");
+    }
+    console.log(JSON.stringify(signed, null, 2));
+    process.exit(0);
+  }
+
+  if (cmd === "evaluate-gate") {
+    const receiptText = flags.receipt ? readOptionalFileOrValue(flags.receipt) : "";
+    const approvalText = flags.approval ? readOptionalFileOrValue(flags.approval) : "";
+    const approvalSigText = flags["approval-sig"] ? readOptionalFileOrValue(flags["approval-sig"]) : "";
+    const authorizerKeyText = flags["authorizer-key"] ? readOptionalFileOrValue(flags["authorizer-key"]) : "";
+    const res = evaluateDeploymentGate({
+      receiptDocOrText: receiptText,
+      approvalDocOrText: approvalText,
+      approvalSignatureDocOrText: approvalSigText,
+      approvalTrustKeyText: authorizerKeyText,
+      environmentName: flags.environment || "production",
+      expectedSubjectDigest: flags["expected-digest"] || "",
+      requireDedicatedAuthorizerPurpose: flags["allow-signing-key-purpose"] !== "true",
+    });
+    if (flags.output) {
+      const p = path.resolve(flags.output);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, `${JSON.stringify(res.decision, null, 2)}\n`, "utf8");
+    }
+    console.log(JSON.stringify(res.decision, null, 2));
+    process.exit(res.approved ? 0 : 1);
+  }
+
   if (cmd === "export-intoto") {
     const receipt = parseStrictJson(fs.readFileSync(path.resolve(flags.receipt), "utf8"));
     const stmt = toInTotoStatement(receipt);
@@ -141,8 +214,8 @@ function main() {
     process.exit(0);
   }
 
-  console.error("Usage: zkaedi-tekmerion <verify|manifest|sign-detached|keygen|export-intoto|kat> [flags]");
-  process.exit(2);
+  console.error("Usage: zkaedi-tekmerion <verify|verify-sigstore|evaluate-gate|sign-approval|manifest|sign-detached|keygen|export-intoto|kat> [flags]");
+  process.exit(cmd === "help" || cmd === "--help" ? 0 : 2);
 }
 
 main();

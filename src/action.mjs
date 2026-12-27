@@ -13,6 +13,7 @@ import {
 } from "./engine.mjs";
 import { sha256Bytes } from "./crypto.mjs";
 import { canonicalizeJcs } from "./jcs.mjs";
+import { verifySigstoreBundle } from "./sigstore.mjs";
 
 function getInput(name, fallback = "") {
   const envHyphen = `INPUT_${name.replace(/ /g, "_").toUpperCase()}`;
@@ -153,8 +154,39 @@ export function runAction() {
     return 0;
   }
 
+  if (mode === "verify-sigstore") {
+    const res = verifySigstoreBundle({
+      artifactPath: artifact,
+      bundleDocOrText: readOptionalPathOrInline(getInput("bundle")),
+      trustedCaPem: readOptionalPathOrInline(getInput("trusted-ca")),
+      expectedRepo: getInput("expected-repo"),
+      expectedWorkflow: getInput("expected-workflow"),
+      expectedDigest: getInput("expected-digest"),
+      requireGithubHosted: getInput("require-github-hosted") === "true",
+      requirePublicVisibility: getInput("require-public-visibility") === "true",
+    });
+    const written = writeReceiptFile(outputPath, res.receipt);
+    writeGithubOutput({
+      integrity: res.receipt.dispositions.integrity,
+      authenticity: res.receipt.dispositions.authenticity,
+      qualification: res.receipt.dispositions.qualification,
+      "receipt-path": written.outputPath,
+      "receipt-sha256": written.receiptSha256,
+      authorization: res.receipt.dispositions.authorization,
+    });
+    writeGithubSummary(formatVerifySummary({ ok: res.ok, receipt: res.receipt, written }));
+    if (!res.ok) {
+      console.error(`[TEKMERION FAIL] verify-sigstore integrity=${res.receipt.dispositions.integrity} authenticity=${res.receipt.dispositions.authenticity} qualification=${res.receipt.dispositions.qualification} authorization=${res.receipt.dispositions.authorization}`);
+      for (const err of res.receipt.errors) {
+        console.error(`  - ${err}: ${explainVerificationError(err)}`);
+      }
+    }
+    console.log(JSON.stringify(res.receipt, null, 2));
+    return res.ok ? 0 : 1;
+  }
+
   if (mode !== "verify") {
-    console.error(`Unsupported Action mode '${mode}'. Supported modes: 'verify' or 'manifest-unsigned'.`);
+    console.error(`Unsupported Action mode '${mode}'. Supported modes: 'verify', 'verify-sigstore', or 'manifest-unsigned'.`);
     writeGithubOutput({
       integrity: "FAIL",
       authenticity: "FAIL",
@@ -163,7 +195,7 @@ export function runAction() {
       "receipt-sha256": "",
       authorization: "HOLD",
     });
-    writeGithubSummary(`### ZKAEDI TEKMERION — FAIL\n\nUnsupported Action mode \`${mode}\`. Use \`verify\` or \`manifest-unsigned\`.\n`);
+    writeGithubSummary(`### ZKAEDI TEKMERION — FAIL\n\nUnsupported Action mode \`${mode}\`. Use \`verify\`, \`verify-sigstore\`, or \`manifest-unsigned\`.\n`);
     return 1;
   }
 

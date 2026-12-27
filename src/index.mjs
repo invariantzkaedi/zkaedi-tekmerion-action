@@ -38,3 +38,15 @@ export {
   resolveTrustRoot,
   verifyDetachedSignature,
 } from "./trust.mjs";
+export {
+  extractX509FulcioClaims,
+  verifyRfc6962Inclusion,
+  verifySigstoreBundle,
+} from "./sigstore.mjs";
+export {
+  APPROVAL_SIGNATURE_DOMAIN,
+  GATE_DECISION_SCHEMA,
+  HUMAN_APPROVAL_SCHEMA,
+  evaluateDeploymentGate,
+  signHumanApproval,
+} from "./deployment-gate.mjs";

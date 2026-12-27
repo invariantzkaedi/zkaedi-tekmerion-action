@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self';">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d4ed8'/%3E%3Cpath d='M12 4L6 6.5v4.5c0 4.2 2.5 7.9 6 9.1 3.5-1.2 6-4.9 6-9.1V6.5L12 4z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M9.5 12l1.8 1.8 3.2-3.4' fill='none' stroke='%233fb950' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>ZKAEDI TEKMERION — Offline-First Evidence Verification &amp; Decoupled Authorization</title>
+  <style>
+    :root {
+      --bg: #070b10;
+      --bg-elev: #0e141c;
+      --bg-card: #121a24;
+      --bg-input: #0a0f15;
+      --border: #223042;
+      --border-bright: #334863;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --emerald: #3fb950;
+      --emerald-soft: rgba(63, 185, 80, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --red: #f85149;
+      --red-soft: rgba(248, 81, 73, 0.16);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+                  radial-gradient(900px 500px at 10% 10%, rgba(63, 185, 80, 0.06), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre, textarea, .mono { font-family: var(--mono); }
+    code { overflow-wrap: anywhere; }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 11, 16, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 60px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .shield-icon {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill-pass { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(63, 185, 80, 0.4); }
+    .pill-hold { color: var(--amber); background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.45); }
+    .pill-fail { color: var(--red); background: var(--red-soft); border-color: rgba(248, 81, 73, 0.45); }
+    .pill-info { color: var(--accent); background: var(--accent-soft); border-color: rgba(56, 189, 248, 0.4); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      padding: 54px 0 46px;
+    }
+    #lattice-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.52;
+      pointer-events: none;
+    }
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+      gap: 28px;
+      align-items: center;
+    }
+    .hero-grid > *, .grid-2 > *, .grid-3 > * { min-width: 0; }
+    @media (max-width: 920px) {
+      .hero-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .topbar { position: static; }
+      .topbar-inner { padding: 10px 0; gap: 10px; }
+      .nav-links { gap: 12px; font-size: 0.84rem; }
+      .hero { padding: 34px 0 36px; }
+      .wrap { padding: 0 16px; }
+    }
+    .hero h1 {
+      margin: 12px 0 14px;
+      font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+    .hero p.lead {
+      font-size: 1.07rem;
+      color: #c3d0df;
+      max-width: 62ch;
+      margin: 0 0 22px;
+    }
+    .cta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-bright);
+      background: var(--bg-card);
+      color: var(--text);
+      transition: border-color 0.15s, transform 0.1s, background 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #0ea5e9, #3b82f6); }
+    .btn-danger {
+      background: var(--red-soft);
+      border-color: rgba(248, 81, 73, 0.5);
+      color: #ffb4af;
+    }
+    .btn-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #ffd58a;
+    }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; }
+
+    .hero-card {
+      background: rgba(18, 26, 36, 0.92);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      min-width: 0;
+    }
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 640px) {
+      .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .stat-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .stat-val { font-family: var(--mono); font-size: 0.98rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .stat-lbl { font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+
+    /* Sections */
+    section { padding: 48px 0; border-bottom: 1px solid var(--border); }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .sec-head h2 { margin: 0 0 6px; font-size: 1.55rem; letter-spacing: -0.015em; }
+    .sec-head p { margin: 0; color: var(--muted); max-width: 70ch; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      min-width: 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 920px) {
+      .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Verifier Lab */
+    .lab-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .editor-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: var(--mono);
+    }
+    textarea.code-input {
+      width: 100%;
+      min-height: 155px;
+      background: var(--bg-input);
+      color: #d2deeb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    textarea.code-input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      margin: 12px 0;
+    }
+    .summary-table th, .summary-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      overflow-wrap: break-word;
+    }
+    .summary-table td:first-child { white-space: nowrap; }
+    .summary-table th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+
+    pre.receipt-box {
+      margin: 0;
+      padding: 12px;
+      background: var(--bg-input);
+      scrollbar-color: var(--border-bright) var(--bg-input);
+      scrollbar-width: thin;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #cfe3f7;
+      max-height: 360px;
+    }
+
+    .file-drop {
+      border: 1.5px dashed var(--border-bright);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: rgba(10, 15, 21, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--text);
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .code-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-input);
+      overflow: hidden;
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .code-wrap pre.receipt-box {
+      border: 0;
+      border-radius: 0;
+    }
+    .inline-msg { font-size: 0.78rem; color: var(--amber); margin-top: 6px; min-height: 1.1em; }
+
+    .scope-box {
+      border-left: 3px solid var(--accent);
+      padding-left: 14px;
+    }
+    .scope-hold { border-left-color: var(--amber); }
+    .scope-pass { border-left-color: var(--emerald); }
+
+    .footer {
+      padding: 34px 0 48px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .diag-list { margin: 8px 0 0; padding-left: 18px; color: #ffb4af; font-family: var(--mono); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="shield-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2">
+            <path d="M12 2L4 5v6c0 5.5 3.4 10.4 8 12 4.6-1.6 8-6.5 8-12V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        <span>ZKAEDI TEKMERION</span>
+        <span class="pill pill-info">v0.1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#live-lab">Browser Verifier Lab</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#architecture">Authorization Scopes</a>
+        <a href="#v02-roadmap">v0.2 Preview</a>
+        <a href="#feedback">Feedback &amp; Waitlist</a>
+        <a href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <canvas id="lattice-canvas" aria-hidden="true"></canvas>
+      <div class="wrap hero-grid">
+        <div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="pill pill-pass">Sigstore Rekor Attested</span>
+            <span class="pill pill-hold">Runtime Authorization: HOLD</span>
+            <span class="pill">Zero Runtime Dependencies</span>
+          </div>
+          <h1>Verify artifact bytes &amp; Ed25519 signatures offline—never auto-authorize a release.</h1>
+          <p class="lead">
+            <strong>ZKAEDI TEKMERION</strong> runs inside GitHub Actions (<code>node24</code>) and local CLIs to verify build artifacts, RFC 8785 canonical manifests, detached RFC 8032 Ed25519 signatures, and declared tests while emitting explicit <code>authorization: HOLD</code> (<code>release_permitted: false</code>) receipts.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#live-lab">Try Live WebCrypto Verifier</a>
+            <a class="btn" href="#quickstart">60s &amp; 5-Min Quick Start</a>
+            <a class="btn" href="https://github.com/invariantzkaedi/zkaedi-tekmerion-demo" target="_blank" rel="noopener noreferrer">Standalone Consumer Demo</a>
+            <button class="btn btn-sm" id="toggle-canvas-btn" type="button">Pause Lattice</button>
+          </div>
+          <div class="stat-strip">
+            <div class="stat-box">
+              <div class="stat-val">185/185</div>
+              <div class="stat-lbl">Hosted CI checks (5 OS/arch)</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">0 Deps</div>
+              <div class="stat-lbl">Pure Node &amp; Python stdlib</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">14/14</div>
+              <div class="stat-lbl">Demo run #52055722314 steps</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">6.25s</div>
+              <div class="stat-lbl">Measured CLI quickstart</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="editor-label">
+            <span>Pinned GitHub Action Release (v0.1.0)</span>
+            <span class="pill pill-info">node24</span>
+          </div>
+          <pre class="receipt-box" style="margin-bottom:12px; white-space:pre-wrap; overflow-wrap:anywhere;">uses: invariantzkaedi/zkaedi-tekmerion-action@7af594d580c990805fa4fab28c0a0f93107d0d2c # v0.1.0</pre>
+          <div class="editor-label">
+            <span>Real Dispositions (demo-calc-widget v1.0.0)</span>
+            <span class="pill pill-pass">Verified</span>
+          </div>
+          <pre class="receipt-box">{
+  "schema_version": "zkaedi.zep.receipt/0.1.0",
+  "receipt_id": "zep-6e75773f469f3f62",
+  "dispositions": {
+    "integrity": "PASS",
+    "authenticity": "PASS",
+    "qualification": "PASS",
+    "independent_review": "PENDING",
+    "authorization": "HOLD",
+    "release_permitted": false
+  }
+}</pre>
+          <div style="margin-top:10px; font-size:0.78rem; color:var(--muted);">
+            Rekor TLog IDs: <span class="mono">4595298803</span> (SLSA), <span class="mono">4595298898</span> (SPDX), <span class="mono">4595298958</span> (CycloneDX) ·
+            <a href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Release v0.1.0</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="live-lab">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <h2>Interactive ZEP v0.1.0 Browser Verifier Lab</h2>
+            <p>Runs real client-side WebCrypto <code>SHA-256</code>, RFC 8785 JSON Canonicalization Scheme (JCS), strict duplicate-key rejection, and WebCrypto <code>Ed25519</code> signature checks directly in your browser with zero network calls.</p>
+          </div>
+          <span id="crypto-cap-badge" class="pill pill-info">Checking WebCrypto Ed25519...</span>
+        </div>
+
+        <div class="card">
+          <div class="lab-toolbar">
+            <button class="btn btn-primary" id="btn-verify" type="button">Verify Bundle</button>
+            <button class="btn btn-danger" id="btn-tamper" type="button">Simulate 1-Byte Tamper</button>
+            <button class="btn btn-amber" id="btn-revoke" type="button">Simulate Key Revocation</button>
+            <button class="btn btn-amber" id="btn-dupkey" type="button">Simulate Duplicate-Key JSON Attack</button>
+            <button class="btn" id="btn-reset" type="button">Reset Valid Demo Fixture</button>
+          </div>
+
+          <div class="file-drop">
+            <div>
+              <strong style="font-size:0.9rem;">Sign Your Own Files Locally (In-Browser WebCrypto Ed25519)</strong>
+              <div style="font-size:0.8rem; color:var(--muted);">Files stay in memory on your device—nothing is uploaded. Generates a temporary Ed25519 keypair, computes <code>collection_sha256</code>, signs <code>ZEP-v0.1.0-SIG\n</code>, and lets you download artifacts.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input id="local-files-input" type="file" multiple style="font-size:0.82rem; max-width:230px;">
+              <button class="btn btn-sm btn-primary" id="btn-mint-local" type="button">Hash &amp; Sign Selected Files</button>
+              <button class="btn btn-sm" id="btn-dl-bundle" type="button" disabled>Download Bundle JSONs</button>
+            </div>
+            <div id="local-mint-msg" class="inline-msg" style="width:100%;" aria-live="polite"></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div>
+              <div class="editor-label">
+                <span>1. Artifact File: <strong id="artifact-label">widget.mjs</strong> (paired with <code>build-metadata.json</code>)</span>
+                <span id="artifact-bytes-label">356 bytes</span>
+              </div>
+              <textarea id="widget-editor" class="code-input" spellcheck="false" aria-label="Artifact widget.mjs contents"></textarea>
+
+              <div class="editor-label" style="margin-top:12px;">
+                <span>2. Trust Store (<code>demo-trust-store.json</code>)</span>
+                <span id="key-status-label" class="pill pill-pass">active</span>
+              </div>
+              <textarea id="trust-editor" class="code-input" style="min-height:140px;" spellcheck="false" aria-label="Trust store JSON"></textarea>
+            </div>
+
+            <div>
+              <div class="editor-label">
+                <span>3. Signed Manifest (<code>manifest.json</code>)</span>
+                <span class="mono">ZEP v0.1.0</span>
+              </div>
+              <textarea id="manifest-editor" class="code-input" spellcheck="false" aria-label="Manifest JSON"></textarea>
+
+              <div class="editor-label" style="margin-top:12px;">
+                <span>4. Detached Signature (<code>manifest.sig.json</code>)</span>
+                <span class="mono">ZEP-v0.1.0-SIG\n</span>
+              </div>
+              <textarea id="sig-editor" class="code-input" style="min-height:140px;" spellcheck="false" aria-label="Signature JSON"></textarea>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="background:var(--bg-elev);">
+              <div class="editor-label">
+                <span>Simulated <code>$GITHUB_STEP_SUMMARY</code> Output</span>
+                <span id="verdict-pill" class="pill pill-pass">READY</span>
+              </div>
+              <div id="summary-subject" style="font-size:0.84rem; color:var(--muted);"></div>
+              <div class="table-scroll">
+                <table class="summary-table" aria-label="Verification trust dimensions">
+                  <thead>
+                    <tr><th>Trust Dimension</th><th>Disposition</th><th>Detail</th></tr>
+                  </thead>
+                  <tbody id="summary-tbody"></tbody>
+                </table>
+              </div>
+              <ul id="diag-errors" class="diag-list"></ul>
+            </div>
+
+            <div class="card" style="background:var(--bg-elev);">
+              <div class="editor-label">
+                <span>Emitted Receipt (<code>zkaedi.zep.receipt/0.1.0</code>)</span>
+                <span id="receipt-sha-pill" class="mono" style="font-size:0.75rem; color:var(--muted);"></span>
+              </div>
+              <pre id="receipt-output" class="receipt-box"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <h2>Quick Start (60-Second Trial to Full Signed CI)</h2>
+            <p>Start with zero key setup via <code>manifest-unsigned</code>, or copy the SHA-pinned workflow and CLI commands used by the standalone consumer demo.</p>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Onboarding options">
+          <button class="tab-btn" role="tab" aria-selected="true" data-tab="tab-60s" type="button">1. 60-Second Zero-Key Trial</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-5m" type="button">2. 5-Minute Signed Pipeline</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="tab-py" type="button">3. Independent Python Cross-Check</button>
+        </div>
+
+        <div id="tab-60s" class="tab-panel active card">
+          <p style="margin-top:0; color:var(--muted);">Drop this single workflow into any repository. No private key or local CLI needed—it hashes your build folder deterministically and emits a Job Summary table with <code>authorization=HOLD</code>.</p>
+          <div class="code-wrap">
+            <div class="code-bar">
+              <span>.github/workflows/tekmerion-trial.yml</span>
+              <button class="btn btn-sm copy-btn" data-copy-target="code-60s" type="button">Copy YAML</button>
+            </div>
+            <pre id="code-60s" class="receipt-box">name: TEKMERION 60-Second Integrity Trial
+on: [pull_request, workflow_dispatch]
+permissions: {}
+
+jobs:
+  manifest-preview:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Emit deterministic ZEP manifest (zero keys required)
+        id: manifest
+        uses: invariantzkaedi/zkaedi-tekmerion-action@7af594d580c990805fa4fab28c0a0f93107d0d2c # v0.1.0
+        with:
+          mode: manifest-unsigned
+          artifact: src/ # or dist/
+          output: "${{ runner.temp }}/manifest.unsigned.json"
+
+      - name: Print canonical JCS digest
+        shell: bash
+        run: |
+          echo "Integrity: ${{ steps.manifest.outputs.integrity }}"
+          echo "Manifest JCS SHA-256: ${{ steps.manifest.outputs.receipt-sha256 }}"
+          echo "Authorization: ${{ steps.manifest.outputs.authorization }}"</pre>
+          </div>
+        </div>
+
+        <div id="tab-5m" class="tab-panel card">
+          <p style="margin-top:0; color:var(--muted);">Tested in a clean environment (<code>6.25s</code> end-to-end) using released <code>v0.1.0</code> CLI archives without cloning this repository. On the <code>feat/v02-integrations</code> branch, <code>npx @zkaedi/tekmerion</code> packaging is also staged.</p>
+          <div class="code-wrap">
+            <div class="code-bar">
+              <span>bash (CLI quickstart)</span>
+              <button class="btn btn-sm copy-btn" data-copy-target="code-5m" type="button">Copy Commands</button>
+            </div>
+            <pre id="code-5m" class="receipt-box"># 1. Download &amp; verify attested v0.1.0 CLI archive
+gh release download v0.1.0 -R invariantzkaedi/zkaedi-tekmerion-action -p zkaedi-tekmerion-source.zip --dir /tmp/tekmerion
+gh attestation verify /tmp/tekmerion/zkaedi-tekmerion-source.zip \
+  --repo invariantzkaedi/zkaedi-tekmerion-action \
+  --signer-workflow invariantzkaedi/zkaedi-tekmerion-action/.github/workflows/oidc-attestation.yml \
+  --source-digest 7af594d580c990805fa4fab28c0a0f93107d0d2c \
+  --source-ref refs/tags/v0.1.0 --deny-self-hosted-runners
+python3 -O -B -m zipfile -e /tmp/tekmerion/zkaedi-tekmerion-source.zip /tmp/tekmerion/cli
+
+# 2. Generate isolated Ed25519 keys outside your project repo
+node /tmp/tekmerion/cli/src/cli.mjs keygen --key-id release-key-v1 --out-dir ../tekmerion-keys
+
+# 3. Manifest, sign, and verify
+node /tmp/tekmerion/cli/src/cli.mjs manifest --artifact dist/artifact --name my-app --version 1.0.0 \
+  --scope release_verification --tests unit_test --passed unit_test --output evidence/manifest.json
+node /tmp/tekmerion/cli/src/cli.mjs sign-detached --manifest evidence/manifest.json \
+  --private-key ../tekmerion-keys/release-key-v1.priv.pem --public-key ../tekmerion-keys/release-key-v1.pub.hex \
+  --key-id release-key-v1 --output evidence/manifest.sig.json
+cp ../tekmerion-keys/release-key-v1.pub.hex evidence/release-key-v1.pub.hex</pre>
+          </div>
+        </div>
+
+        <div id="tab-py" class="tab-panel card">
+          <p style="margin-top:0; color:var(--muted);">Never trust a single JavaScript runtime alone. Re-run with the zero-dependency pure-Python RFC 8032 Ed25519 cross-verifier (safe under <code>python -O -B</code>):</p>
+          <div class="code-wrap">
+            <div class="code-bar">
+              <span>bash (Python -O -B cross-verifier)</span>
+              <button class="btn btn-sm copy-btn" data-copy-target="code-py" type="button">Copy Command</button>
+            </div>
+            <pre id="code-py" class="receipt-box">python3 -O -B /tmp/tekmerion/cli/verifier/tekmerion_verifier.py \
+  --artifact dist/artifact \
+  --manifest evidence/manifest.json \
+  --signature evidence/manifest.sig.json \
+  --trusted-key evidence/release-key-v1.pub.hex \
+  --producer-receipt tekmerion-receipt.json \
+  --output independent-review-receipt.json</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <h2>Three Separated Authorization Scopes &amp; Assurance Limits</h2>
+            <p>Integrity and provenance never grant permission to ship software. TEKMERION enforces three clean boundaries across runtime checks, repository releases, and distribution.</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card scope-box scope-hold">
+            <span class="pill pill-hold">Scope 1 · Runtime</span>
+            <h3 style="margin:12px 0 8px;">Action &amp; CLI Verification</h3>
+            <p style="color:var(--muted); font-size:0.92rem;">Checks artifact hashes, detached Ed25519 signatures, UTC key validity, revocation, and test lists. Always outputs <code>authorization: "HOLD"</code> and <code>release_permitted: false</code> even when every check passes.</p>
+          </div>
+          <div class="card scope-box scope-pass">
+            <span class="pill pill-pass">Scope 2 · Published Release</span>
+            <h3 style="margin:12px 0 8px;">Tag <code>v0.1.0</code> Provenance</h3>
+            <p style="color:var(--muted); font-size:0.92rem;">Maintainer tagged <code>7af594d580c990805fa4fab28c0a0f93107d0d2c</code> and minted Public Good Sigstore SLSA + SPDX + CycloneDX attestations (<code>52051109909</code>). Immutable Releases protects future <code>v0.1.1+</code> releases.</p>
+          </div>
+          <div class="card scope-box">
+            <span class="pill pill-info">Scope 3 · Distribution</span>
+            <h3 style="margin:12px 0 8px;">Marketplace Submission</h3>
+            <p style="color:var(--muted); font-size:0.92rem;">Separate human governance gate (<code>HOLD</code>). Signature checks confirm byte identity under a trusted key—they do <strong>not</strong> establish vulnerability absence, correctness, or regulatory compliance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v02-roadmap">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <h2>Staged Preview (<code>v0.2</code> Branch — Unreleased Capabilities)</h2>
+            <p>Targeted integrations prepared on branch <code>feat/v02-integrations</code> without altering frozen <code>v0.1.0</code>, shaped around real-world CI workflows before building any paid service.</p>
+          </div>
+          <span class="pill pill-amber">Staged Only · Not Released in v0.1.0</span>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="pill pill-info">Sigstore Bridge</span>
+            <h3 style="margin:10px 0 8px;"><code>verify-sigstore</code> Bundle Mode</h3>
+            <p style="color:var(--muted); font-size:0.9rem;">Verifies offline GitHub <code>.sigstore.json</code> / DSSEv1 + RFC 6962 Merkle inclusion proofs from <code>actions/attest-build-provenance</code> and converts them into standard <code>zkaedi.zep.receipt/0.1.0</code> receipts (<code>HOLD</code>).</p>
+          </div>
+          <div class="card">
+            <span class="pill pill-hold">Monetization Wedge</span>
+            <h3 style="margin:10px 0 8px;">Deployment Protection Gate</h3>
+            <p style="color:var(--muted); font-size:0.9rem;">Evaluates ZEP receipts + signed human approvals against fail-closed Environment policies, emitting exact GitHub Custom Deployment Protection Rule payloads (<code>approved</code> vs <code>rejected</code>).</p>
+          </div>
+          <div class="card">
+            <span class="pill">Zero-Install CLI</span>
+            <h3 style="margin:10px 0 8px;"><code>npx @zkaedi/tekmerion</code> Prep</h3>
+            <p style="color:var(--muted); font-size:0.9rem;">Clean npm package exports and 60-second zero-key Action workflow templates ready once external developers confirm what friction remains.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="feedback">
+      <div class="wrap">
+        <div class="card" style="background:linear-gradient(135deg, rgba(18,26,36,0.98), rgba(14,20,28,0.98)); border-color:var(--border-bright);">
+          <div class="sec-head" style="margin-bottom:14px;">
+            <div>
+              <h2>Help Validate What Gets Built Next</h2>
+              <p>External customer adoption, independent human security review, and willingness to pay remain <strong>unestablished</strong>. Try the demo in your own repository and tell us where it breaks or helps.</p>
+            </div>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action/discussions" target="_blank" rel="noopener noreferrer">Open GitHub Discussions (Critique &amp; Feedback)</a>
+            <a class="btn" href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action/discussions/new?category=ideas&title=%5BEarly+Access%5D+Deployment+Protection+Rule+%2F+Multi-Repo+Policy+Waitlist" target="_blank" rel="noopener noreferrer">Request Hosted Protection Gate Waitlist</a>
+            <a class="btn" href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action/issues/new" target="_blank" rel="noopener noreferrer">Report Bug / Edge Case</a>
+          </div>
+          <div style="font-size:0.84rem; color:var(--muted);">
+            No tracking scripts, no cookies, no SaaS checkout—every interaction on this page stays strictly in your browser or links directly to GitHub.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+      <div>
+        <strong>ZKAEDI TEKMERION</strong> · MIT License ·
+        <a href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a> ·
+        <a href="https://github.com/invariantzkaedi/zkaedi-tekmerion-action/blob/main/SUPPORT.md" target="_blank" rel="noopener noreferrer">SUPPORT.md</a> ·
+        <a href="https://github.com/invariantzkaedi/zkaedi-tekmerion-demo" target="_blank" rel="noopener noreferrer">Demo Repo</a>
+      </div>
+      <div>
+        Frozen release commit: <span class="mono">7af594d580c990805fa4fab28c0a0f93107d0d2c</span> · Runtime: <span class="mono">HOLD</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // ---------- Exact observed demo fixtures from invariantzkaedi/zkaedi-tekmerion-demo ----------
+      const DEMO_WIDGET_TEXT = 'export const WIDGET_VERSION = "1.0.0";\n\nexport function sum(values) {\n  if (!Array.isArray(values)) {\n    throw new TypeError("Expected an array of numbers");\n  }\n  return values.reduce((acc, n) => {\n    if (typeof n !== "number" || !Number.isFinite(n)) {\n      throw new TypeError("All items must be finite numbers");\n    }\n    return acc + n;\n  }, 0);\n}\n';
+      const DEMO_META_TEXT = '{\n  "package": "demo-calc-widget",\n  "version": "1.0.0",\n  "runtime": "node>=22",\n  "deterministic_build": true\n}\n';
+      const DEMO_MANIFEST = {
+        "schema_version": "zkaedi.zep.manifest/0.1.0",
+        "manifest_id": "m-cc4d3b47e1d2c5a6",
+        "created_at_utc": "2026-12-27T04:17:07Z",
+        "subject": { "name": "demo-calc-widget", "kind": "directory", "version": "1.0.0" },
+        "artifacts": [
+          { "path": "build-metadata.json", "size_bytes": 114, "sha256": "be7a73e8b3c4dacfc30ece78b227820c8f65097af075d66c2cc7000f7b6081e7", "blake3": null },
+          { "path": "widget.mjs", "size_bytes": 356, "sha256": "fd1bdfd7ad885d15730c273c6370ebed1fdf0c7ff1360773c2a24c69561fdaf5", "blake3": null }
+        ],
+        "collection_sha256": "cc4d3b47e1d2c5a61ce2f39431354bb2fb82463bfc5fe1a54116b52275b5dd33",
+        "evaluator": {
+          "name": "zkaedi-tekmerion",
+          "version": "0.1.0",
+          "language": "JavaScript-ESM",
+          "entrypoint_sha256": "35596b5c021122a8704aef2be7496e761cfcbb753a8e8064668bf6e499fa9c71"
+        },
+        "environment": { "os": "win32-10.0.26300", "arch": "x64", "runtime": "node-v26.13.1", "offline": true },
+        "qualification": {
+          "scope": "demo_release_verification",
+          "tests_executed": ["widget_unit_test", "deterministic_build_check"],
+          "passed": ["widget_unit_test", "deterministic_build_check"],
+          "failed": [], "skipped": [], "unknowns": [], "status": "PASS"
+        },
+        "lineage": { "parent_receipt_sha256": null, "chain_seq": 0 }
+      };
+      const DEMO_SIG = {
+        "schema_version": "zkaedi.zep.signature/0.1.0",
+        "algorithm": "Ed25519",
+        "domain_separator": "ZEP-v0.1.0-SIG\n",
+        "key_id": "demo-ci-key-v1",
+        "public_key_sha256": "352032a15515f9c0982b26d34f4bae35ad5b20d3dfb89b2e680670a16114f9fd",
+        "payload_sha256": "4d2dcb9c08271cd0e986ea876690c79ded0df758ce486334c356cedf6478bdc5",
+        "signature_hex": "ed5028d3f14c5ed88875daaf96b2c2b9e0386ad413f5b9627a65b1fa2375fd07cc14eabbc6488d0829b7dcdf0cfa9a3c5033ebb396daf0598c43e9cc345f3609",
+        "signed_at_utc": "2026-12-27T04:17:07Z"
+      };
+      const DEMO_TRUST = {
+        "schema_version": "zkaedi.zep.trust_store/0.1.0",
+        "keys": [{
+          "key_id": "demo-ci-key-v1",
+          "algorithm": "Ed25519",
+          "purpose": "signing",
+          "public_key_hex": "d3b421e003939df92a2ca0d3bf75b5f111c75ea234d2e7c7e19abcf77607a9ea",
+          "public_key_sha256": "352032a15515f9c0982b26d34f4bae35ad5b20d3dfb89b2e680670a16114f9fd",
+          "status": "active",
+          "valid_from_utc": "2026-01-01T00:00:00Z",
+          "valid_until_utc": "2036-01-01T00:00:00Z"
+        }]
+      };
+
+      const ZEP_DOMAIN = "ZEP-v0.1.0-SIG\n";
+      const ED25519_SPKI_PREFIX = new Uint8Array([0x30,0x2a,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x03,0x21,0x00]);
+      const ED25519_L = (1n << 252n) + 27742317777372353535851937790883648493n;
+      const te = new TextEncoder();
+
+      // ---------- Strict RFC 8259 + RFC 8785 JCS (mirrors src/jcs.mjs) ----------
+      const SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+      function parseStrictJson(text) {
+        let pos = 0;
+        const len = text.length;
+        const skipWs = () => {
+          while (pos < len) {
+            const c = text.charCodeAt(pos);
+            if (c === 0x20 || c === 0x09 || c === 0x0a || c === 0x0d) pos += 1;
+            else break;
+          }
+        };
+        const parseStr = () => {
+          if (text.charCodeAt(pos) !== 0x22) throw new SyntaxError(`Expected '"' at offset ${pos}`);
+          const start = pos++;
+          let out = "";
+          while (pos < len) {
+            const c = text.charCodeAt(pos);
+            if (c === 0x22) {
+              pos += 1;
+              if (SURROGATE_RE.test(out)) throw new SyntaxError(`Unpaired surrogate near ${start}`);
+              return out;
+            }
+            if (c < 0x20) throw new SyntaxError(`Unescaped control char at ${pos}`);
+            if (c === 0x5c) {
+              pos += 1;
+              const esc = text[pos++];
+              if (esc === '"') out += '"';
+              else if (esc === "\\") out += "\\";
+              else if (esc === "/") out += "/";
+              else if (esc === "b") out += "\b";
+              else if (esc === "f") out += "\f";
+              else if (esc === "n") out += "\n";
+              else if (esc === "r") out += "\r";
+              else if (esc === "t") out += "\t";
+              else if (esc === "u") {
+                const hx = text.slice(pos, pos + 4);
+                if (!/^[0-9a-fA-F]{4}$/.test(hx)) throw new SyntaxError(`Invalid \\u escape at ${pos}`);
+                out += String.fromCharCode(parseInt(hx, 16));
+                pos += 4;
+              } else throw new SyntaxError(`Invalid escape \\${esc}`);
+            } else {
+              out += text[pos++];
+            }
+          }
+          throw new SyntaxError(`Unterminated string at ${start}`);
+        };
+        const parseNum = () => {
+          const s = pos;
+          if (text[pos] === "-") pos++;
+          if (text[pos] === "0") {
+            pos++;
+            if (pos < len && text[pos] >= "0" && text[pos] <= "9") throw new SyntaxError(`Leading zero at ${s}`);
+          } else if (text[pos] >= "1" && text[pos] <= "9") {
+            while (pos < len && text[pos] >= "0" && text[pos] <= "9") pos++;
+          } else throw new SyntaxError(`Invalid number at ${s}`);
+          if (text[pos] === ".") {
+            pos++;
+            if (!(text[pos] >= "0" && text[pos] <= "9")) throw new SyntaxError(`Invalid fraction at ${pos}`);
+            while (pos < len && text[pos] >= "0" && text[pos] <= "9") pos++;
+          }
+          if (text[pos] === "e" || text[pos] === "E") {
+            pos++;
+            if (text[pos] === "+" || text[pos] === "-") pos++;
+            if (!(text[pos] >= "0" && text[pos] <= "9")) throw new SyntaxError(`Invalid exponent at ${pos}`);
+            while (pos < len && text[pos] >= "0" && text[pos] <= "9") pos++;
+          }
+          const n = Number(text.slice(s, pos));
+          if (!Number.isFinite(n)) throw new SyntaxError(`Non-finite number at ${s}`);
+          return Object.is(n, -0) ? 0 : n;
+        };
+        const parseVal = (depth = 0) => {
+          if (depth > 128) throw new RangeError("Nesting depth exceeded");
+          skipWs();
+          const c = text[pos];
+          if (c === "{") {
+            pos++; skipWs();
+            if (text[pos] === "}") { pos++; return {}; }
+            const clean = {};
+            const seen = new Set();
+            while (true) {
+              skipWs();
+              const k = parseStr();
+              if (k === "__proto__") throw new SyntaxError("Forbidden key __proto__");
+              if (seen.has(k)) throw new SyntaxError(`Duplicate JSON object key: ${k}`);
+              seen.add(k);
+              skipWs();
+              if (text[pos] !== ":") throw new SyntaxError(`Expected ':' at ${pos}`);
+              pos++;
+              Object.defineProperty(clean, k, { value: parseVal(depth + 1), enumerable: true, writable: true, configurable: true });
+              skipWs();
+              if (text[pos] === "}") { pos++; return clean; }
+              if (text[pos] !== ",") throw new SyntaxError(`Expected ',' or '}' at ${pos}`);
+              pos++;
+            }
+          }
+          if (c === "[") {
+            pos++; skipWs();
+            if (text[pos] === "]") { pos++; return []; }
+            const arr = [];
+            while (true) {
+              arr.push(parseVal(depth + 1));
+              skipWs();
+              if (text[pos] === "]") { pos++; return arr; }
+              if (text[pos] !== ",") throw new SyntaxError(`Expected ',' or ']' at ${pos}`);
+              pos++;
+            }
+          }
+          if (c === '"') return parseStr();
+          if (text.startsWith("true", pos)) { pos += 4; return true; }
+          if (text.startsWith("false", pos)) { pos += 5; return false; }
+          if (text.startsWith("null", pos)) { pos += 4; return null; }
+          if (c === "-" || (c >= "0" && c <= "9")) return parseNum();
+          throw new SyntaxError(`Unexpected token at ${pos}`);
+        };
+        const res = parseVal(0);
+        skipWs();
+        if (pos !== len) throw new SyntaxError(`Trailing data at ${pos}`);
+        return res;
+      }
+
+      function canonicalizeJcs(val) {
+        if (val === null) return "null";
+        if (typeof val === "boolean") return val ? "true" : "false";
+        if (typeof val === "number") {
+          if (!Number.isFinite(val)) throw new RangeError("Non-finite number");
+          return Object.is(val, -0) ? "0" : val.toString();
+        }
+        if (typeof val === "string") return JSON.stringify(val);
+        if (Array.isArray(val)) return `[${val.map(canonicalizeJcs).join(",")}]`;
+        const keys = Object.keys(val).filter((k) => val[k] !== undefined).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalizeJcs(val[k])}`).join(",")}}`;
+      }
+
+      // ---------- Binary / WebCrypto Helpers ----------
+      function toHex(buf) {
+        const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+        return Array.from(u, (b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      function fromHex(hex) {
+        const out = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+        return out;
+      }
+      async function sha256Hex(u8) {
+        const dig = await crypto.subtle.digest("SHA-256", u8);
+        return toHex(dig);
+      }
+      function concatBytes(...arrs) {
+        const total = arrs.reduce((s, a) => s + a.length, 0);
+        const out = new Uint8Array(total);
+        let off = 0;
+        for (const a of arrs) { out.set(a, off); off += a.length; }
+        return out;
+      }
+
+      async function verifyZepEd25519(canonicalPayloadBytes, sigHex, pubHex) {
+        if (!/^[0-9a-fA-F]{128}$/.test(sigHex) || !/^[0-9a-fA-F]{64}$/.test(pubHex)) return false;
+        const sig = fromHex(sigHex);
+        let sInt = 0n;
+        for (let i = 63; i >= 32; i--) sInt = (sInt << 8n) | BigInt(sig[i]);
+        if (sInt >= ED25519_L) return false;
+        const spki = concatBytes(ED25519_SPKI_PREFIX, fromHex(pubHex));
+        const key = await crypto.subtle.importKey("spki", spki, { name: "Ed25519" }, false, ["verify"]);
+        const msg = concatBytes(te.encode(ZEP_DOMAIN), canonicalPayloadBytes);
+        return crypto.subtle.verify("Ed25519", key, sig, msg);
+      }
+
+      // ---------- UI State & Lab Logic ----------
+      const widgetEl = document.getElementById("widget-editor");
+      const manifestEl = document.getElementById("manifest-editor");
+      const sigEl = document.getElementById("sig-editor");
+      const trustEl = document.getElementById("trust-editor");
+      const bytesLbl = document.getElementById("artifact-bytes-label");
+      const keyStatusLbl = document.getElementById("key-status-label");
+      const artLbl = document.getElementById("artifact-label");
+      const capBadge = document.getElementById("crypto-cap-badge");
+      const btnDl = document.getElementById("btn-dl-bundle");
+
+      let modeState = { kind: "demo", localFiles: [] };
+      let webCryptoEd25519Supported = false;
+
+      async function detectEd25519Support() {
+        try {
+          const spki = concatBytes(ED25519_SPKI_PREFIX, fromHex(DEMO_TRUST.keys[0].public_key_hex));
+          await crypto.subtle.importKey("spki", spki, { name: "Ed25519" }, false, ["verify"]);
+          webCryptoEd25519Supported = true;
+          capBadge.textContent = "WebCrypto SHA-256 + Ed25519 Ready";
+          capBadge.className = "pill pill-pass";
+        } catch {
+          webCryptoEd25519Supported = false;
+          capBadge.textContent = "WebCrypto SHA-256 Ready (Ed25519 API missing in browser)";
+          capBadge.className = "pill pill-hold";
+        }
+      }
+
+      function renderSummary(ok, receipt, receiptSha) {
+        const d = receipt.dispositions;
+        const vPill = document.getElementById("verdict-pill");
+        vPill.textContent = ok ? "PASS · AUTHORIZATION HOLD" : "FAIL · FAIL-CLOSED";
+        vPill.className = ok ? "pill pill-pass" : "pill pill-fail";
+
+        const subj = receipt.subject?.name ? `${receipt.subject.name}${receipt.subject.version ? ` v${receipt.subject.version}` : ""}` : "unknown";
+        document.getElementById("summary-subject").textContent = `Subject: ${subj} · Receipt ID: ${receipt.receipt_id}`;
+        document.getElementById("receipt-sha-pill").textContent = `sha256:${receiptSha.slice(0, 16)}…`;
+
+        const rows = [
+          ["Integrity", d.integrity, d.integrity === "PASS" ? "Artifact byte sizes, SHA-256 & collection_sha256 match" : "Artifact bytes/sizes diverge from signed manifest"],
+          ["Authenticity", d.authenticity, d.authenticity === "PASS" ? "WebCrypto Ed25519 signature over ZEP-v0.1.0-SIG verified" : "Signature invalid, revoked, untrusted, or malformed"],
+          ["Qualification", d.qualification, d.qualification === "PASS" ? "Declared tests passed with 0 fails/skips" : "Qualification gate blocked PASS"],
+          ["Independent Review", d.independent_review, "Run Python verifier separately for dual-implementation review"],
+          ["Authorization", `${d.authorization} (release_permitted=${d.release_permitted})`, "Default-deny hold preserved; human approval always separate"],
+        ];
+
+        const tbody = document.getElementById("summary-tbody");
+        tbody.textContent = "";
+        for (const [dim, disp, detail] of rows) {
+          const tr = document.createElement("tr");
+          const td1 = document.createElement("td"); td1.textContent = dim;
+          const td2 = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.textContent = disp;
+          badge.className = "pill " + (disp === "PASS" ? "pill-pass" : disp.startsWith("HOLD") ? "pill-hold" : disp === "PENDING" ? "pill" : "pill-fail");
+          td2.appendChild(badge);
+          const td3 = document.createElement("td"); td3.style.color = "var(--muted)"; td3.style.fontSize = "0.8rem"; td3.textContent = detail;
+          tr.append(td1, td2, td3);
+          tbody.appendChild(tr);
+        }
+
+        const ul = document.getElementById("diag-errors");
+        ul.textContent = "";
+        for (const err of receipt.errors) {
+          const li = document.createElement("li");
+          li.textContent = err;
+          ul.appendChild(li);
+        }
+
+        document.getElementById("receipt-output").textContent = JSON.stringify(receipt, null, 2);
+      }
+
+      let currentEvalSeq = 0;
+
+      async function evaluateCurrentLab() {
+        const evalSeq = ++currentEvalSeq;
+        const errors = [];
+        const ts = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+
+        let observedItems = [];
+        if (modeState.kind === "demo") {
+          const widgetBytes = te.encode(widgetEl.value);
+          const metaBytes = te.encode(DEMO_META_TEXT);
+          bytesLbl.textContent = `${widgetBytes.length} bytes`;
+          observedItems = [
+            { path: "build-metadata.json", size_bytes: metaBytes.length, sha256: await sha256Hex(metaBytes), blake3: null },
+            { path: "widget.mjs", size_bytes: widgetBytes.length, sha256: await sha256Hex(widgetBytes), blake3: null },
+          ];
+        } else {
+          observedItems = modeState.localFiles.map((x) => ({ path: x.name, size_bytes: x.size, sha256: x.sha256, blake3: null }));
+        }
+        observedItems.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        const obsCollectionSha = await sha256Hex(te.encode(canonicalizeJcs(observedItems)));
+
+        let manDoc = null;
+        let manSha = null;
+        try {
+          manSha = await sha256Hex(te.encode(manifestEl.value));
+          manDoc = parseStrictJson(manifestEl.value);
+        } catch (err) {
+          errors.push(`MANIFEST_PARSE_ERROR:${err.message}`);
+        }
+
+        let integrityDisp = "FAIL";
+        if (manDoc && Array.isArray(manDoc.artifacts)) {
+          const mMap = new Map(manDoc.artifacts.map((a) => [a.path, a]));
+          const oMap = new Map(observedItems.map((o) => [o.path, o]));
+          for (const [p, m] of mMap) {
+            const o = oMap.get(p);
+            if (!o) errors.push(`MISSING_ARTIFACT_ON_DISK:${p}`);
+            else {
+              if (o.size_bytes !== m.size_bytes) errors.push(`SIZE_MISMATCH:${p}:expected=${m.size_bytes},got=${o.size_bytes}`);
+              if (o.sha256 !== m.sha256) errors.push(`SHA256_MISMATCH:${p}:expected=${m.sha256},got=${o.sha256}`);
+            }
+          }
+          for (const p of oMap.keys()) if (!mMap.has(p)) errors.push(`UNDECLARED_EXTRA_ARTIFACT:${p}`);
+          if (obsCollectionSha !== manDoc.collection_sha256) {
+            errors.push(`COLLECTION_SHA256_MISMATCH:expected=${manDoc.collection_sha256},got=${obsCollectionSha}`);
+          }
+          const intErrs = errors.filter((e) => e.startsWith("MISSING_ARTIFACT") || e.startsWith("SIZE_MISMATCH") || e.startsWith("SHA256_MISMATCH") || e.startsWith("UNDECLARED_EXTRA") || e.startsWith("COLLECTION_SHA256"));
+          if (intErrs.length === 0) integrityDisp = "PASS";
+        }
+
+        let authDisp = "FAIL";
+        let sigDoc = null;
+        let keyEntry = null;
+        try {
+          sigDoc = parseStrictJson(sigEl.value);
+          const trustDoc = parseStrictJson(trustEl.value);
+          keyEntry = (trustDoc.keys || []).find((k) => k.key_id === sigDoc.key_id) || null;
+          if (keyEntry) {
+            keyStatusLbl.textContent = keyEntry.status;
+            keyStatusLbl.className = "pill " + (keyEntry.status === "active" ? "pill-pass" : "pill-fail");
+          }
+          if (!manDoc) {
+            errors.push("CANNOT_VERIFY_SIGNATURE_WITHOUT_VALID_MANIFEST");
+          } else if (!keyEntry) {
+            errors.push(`UNTRUSTED_KEY_ID:${sigDoc.key_id}`);
+          } else if (keyEntry.status === "revoked") {
+            authDisp = "REVOKED";
+            errors.push(`KEY_REVOKED:${sigDoc.key_id}`);
+          } else {
+            const canonBytes = te.encode(canonicalizeJcs(manDoc));
+            const paySha = await sha256Hex(canonBytes);
+            if (paySha !== sigDoc.payload_sha256) {
+              errors.push("SIGNED_PAYLOAD_SHA256_MISMATCH");
+            } else if (!webCryptoEd25519Supported) {
+              authDisp = "UNVERIFIED";
+              errors.push("BROWSER_WEBCRYPTO_ED25519_UNAVAILABLE");
+            } else {
+              const sigOk = await verifyZepEd25519(canonBytes, sigDoc.signature_hex, keyEntry.public_key_hex);
+              if (sigOk) authDisp = "PASS";
+              else errors.push("ED25519_SIGNATURE_INVALID");
+            }
+          }
+        } catch (err) {
+          errors.push(`TRUST_OR_SIG_PARSE_ERROR:${err.message}`);
+        }
+
+        const qualDisp = manDoc?.qualification?.status === "PASS" && (manDoc?.qualification?.tests_executed?.length || 0) > 0 && (manDoc?.qualification?.failed?.length || 0) === 0 ? "PASS" : "FAIL";
+        const ok = errors.length === 0 && integrityDisp === "PASS" && authDisp === "PASS" && qualDisp === "PASS";
+        const receipt = {
+          schema_version: "zkaedi.zep.receipt/0.1.0",
+          receipt_id: `zep-${(manSha || "0000000000000000").slice(0, 16)}`,
+          product: "zkaedi-tekmerion-browser-lab",
+          timestamp_utc: ts,
+          subject: manDoc?.subject || { name: "invalid-manifest", kind: "directory" },
+          artifact: { manifest_sha256: manSha, collection_sha256: obsCollectionSha, items: observedItems },
+          dispositions: {
+            integrity: integrityDisp,
+            authenticity: authDisp,
+            qualification: qualDisp,
+            reproducibility: "PENDING",
+            independent_review: "PENDING",
+            authorization: "HOLD",
+            release_permitted: false,
+          },
+          authorization: {
+            status: "HOLD",
+            release_permitted: false,
+            authorizer: null,
+            reason: ok ? "HOLD_DEFAULT_DENY_REQUIRES_INDEPENDENT_REVIEW_AND_HUMAN_AUTHORIZATION" : `HOLD_DUE_TO_VERIFICATION_ERRORS (${errors.length})`,
+          },
+          signature: sigDoc ? { signed: true, algorithm: sigDoc.algorithm, key_id: sigDoc.key_id } : { signed: false },
+          errors,
+        };
+        const rSha = await sha256Hex(te.encode(canonicalizeJcs(receipt)));
+        if (evalSeq !== currentEvalSeq) return;
+        renderSummary(ok, receipt, rSha);
+      }
+
+      function resetFieldsOnly() {
+        modeState = { kind: "demo", localFiles: [] };
+        artLbl.textContent = "widget.mjs";
+        widgetEl.readOnly = false;
+        widgetEl.value = DEMO_WIDGET_TEXT;
+        manifestEl.value = JSON.stringify(DEMO_MANIFEST, null, 2);
+        sigEl.value = JSON.stringify(DEMO_SIG, null, 2);
+        trustEl.value = JSON.stringify(DEMO_TRUST, null, 2);
+        btnDl.disabled = true;
+      }
+
+      function loadDemoFixture() {
+        resetFieldsOnly();
+        evaluateCurrentLab();
+      }
+
+      document.getElementById("btn-verify").addEventListener("click", evaluateCurrentLab);
+      document.getElementById("btn-reset").addEventListener("click", loadDemoFixture);
+
+      document.getElementById("btn-tamper").addEventListener("click", () => {
+        resetFieldsOnly();
+        widgetEl.value += "\n// 1-byte tamper control\n";
+        evaluateCurrentLab();
+      });
+
+      document.getElementById("btn-revoke").addEventListener("click", () => {
+        resetFieldsOnly();
+        try {
+          const td = parseStrictJson(trustEl.value);
+          td.keys[0].status = "revoked";
+          td.keys[0].revoked_at_utc = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+          td.keys[0].revocation_reason = "SIMULATED_KEY_COMPROMISE";
+          trustEl.value = JSON.stringify(td, null, 2);
+        } catch {}
+        evaluateCurrentLab();
+      });
+
+      document.getElementById("btn-dupkey").addEventListener("click", () => {
+        resetFieldsOnly();
+        manifestEl.value = manifestEl.value.replace(
+          '"version": "1.0.0"',
+          '"version": "1.0.0",\n      "version": "9.9.9-spoof"'
+        );
+        evaluateCurrentLab();
+      });
+
+      const localFilesInput = document.getElementById("local-files-input");
+      const localMintMsg = document.getElementById("local-mint-msg");
+      localFilesInput.addEventListener("change", () => {
+        const count = (localFilesInput.files || []).length;
+        localMintMsg.style.color = "var(--muted)";
+        localMintMsg.textContent = count > 0 ? `${count} local file(s) staged in browser memory. Click "Hash & Sign Selected Files" to mint ephemeral Ed25519 signature.` : "";
+      });
+
+      document.getElementById("btn-mint-local").addEventListener("click", async () => {
+        const files = Array.from(localFilesInput.files || []);
+        if (files.length === 0) {
+          localMintMsg.style.color = "var(--amber)";
+          localMintMsg.textContent = "Select one or more local files above first — all hashing and signing happens strictly in your browser.";
+          return;
+        }
+        if (!webCryptoEd25519Supported) {
+          localMintMsg.style.color = "var(--red)";
+          localMintMsg.textContent = "Your browser does not support WebCrypto Ed25519 key generation.";
+          return;
+        }
+        localMintMsg.style.color = "var(--emerald)";
+        localMintMsg.textContent = `Hashed and signed ${files.length} local file(s) with an ephemeral browser Ed25519 keypair.`;
+        const items = [];
+        for (const f of files) {
+          const u8 = new Uint8Array(await f.arrayBuffer());
+          items.push({ path: f.name, size_bytes: u8.length, sha256: await sha256Hex(u8), blake3: null });
+        }
+        items.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+        const colSha = await sha256Hex(te.encode(canonicalizeJcs(items)));
+        const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+
+        const man = {
+          schema_version: "zkaedi.zep.manifest/0.1.0",
+          manifest_id: `m-${colSha.slice(0, 16)}`,
+          created_at_utc: nowIso,
+          subject: { name: "local-browser-bundle", kind: "directory", version: "1.0.0" },
+          artifacts: items,
+          collection_sha256: colSha,
+          evaluator: { name: "zkaedi-tekmerion", version: "0.1.0", language: "JavaScript-WebCrypto", entrypoint_sha256: "0".repeat(64) },
+          environment: { os: navigator.platform || "browser", arch: "wasm-webcrypto", runtime: "browser-subtlecrypto", offline: true },
+          qualification: { scope: "local_browser_trial", tests_executed: ["browser_digest_check"], passed: ["browser_digest_check"], failed: [], skipped: [], unknowns: [], status: "PASS" },
+          lineage: { parent_receipt_sha256: null, chain_seq: 0 },
+        };
+
+        const kp = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+        const spkiDer = new Uint8Array(await crypto.subtle.exportKey("spki", kp.publicKey));
+        const rawPub = spkiDer.slice(ED25519_SPKI_PREFIX.length);
+        const pubHex = toHex(rawPub);
+        const pubSha = await sha256Hex(rawPub);
+
+        const canonPayload = te.encode(canonicalizeJcs(man));
+        const paySha = await sha256Hex(canonPayload);
+        const sigRaw = new Uint8Array(await crypto.subtle.sign("Ed25519", kp.privateKey, concatBytes(te.encode(ZEP_DOMAIN), canonPayload)));
+
+        const sigDoc = {
+          schema_version: "zkaedi.zep.signature/0.1.0",
+          algorithm: "Ed25519",
+          domain_separator: ZEP_DOMAIN,
+          key_id: "browser-ephemeral-v1",
+          public_key_sha256: pubSha,
+          payload_sha256: paySha,
+          signature_hex: toHex(sigRaw),
+          signed_at_utc: nowIso,
+        };
+        const trustDoc = {
+          schema_version: "zkaedi.zep.trust_store/0.1.0",
+          keys: [{
+            key_id: "browser-ephemeral-v1",
+            algorithm: "Ed25519",
+            purpose: "signing",
+            public_key_hex: pubHex,
+            public_key_sha256: pubSha,
+            status: "active",
+            valid_from_utc: "2026-01-01T00:00:00Z",
+            valid_until_utc: "2036-01-01T00:00:00Z",
+          }],
+        };
+
+        modeState = { kind: "local", localFiles: items.map((x) => ({ name: x.path, size: x.size_bytes, sha256: x.sha256 })) };
+        artLbl.textContent = `${items.length} local file(s) locked in memory`;
+        widgetEl.readOnly = true;
+        widgetEl.value = items.map((x) => `${x.path} (${x.size_bytes} B) -> sha256:${x.sha256}`).join("\n");
+        bytesLbl.textContent = `${items.reduce((s, x) => s + x.size_bytes, 0)} bytes total`;
+        manifestEl.value = JSON.stringify(man, null, 2);
+        sigEl.value = JSON.stringify(sigDoc, null, 2);
+        trustEl.value = JSON.stringify(trustDoc, null, 2);
+        btnDl.disabled = false;
+        evaluateCurrentLab();
+      });
+
+      btnDl.addEventListener("click", () => {
+        for (const [fn, content] of [
+          ["manifest.json", `${manifestEl.value}\n`],
+          ["manifest.sig.json", `${sigEl.value}\n`],
+          ["trust-store.json", `${trustEl.value}\n`],
+        ]) {
+          const blob = new Blob([content], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = fn;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      });
+
+      // ---------- Tabs & Copy Buttons ----------
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.setAttribute("aria-selected", "false"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.setAttribute("aria-selected", "true");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          try {
+            await navigator.clipboard.writeText(target.textContent);
+            const orig = btn.textContent;
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = orig; }, 1400);
+          } catch {}
+        });
+      });
+
+      // ---------- Bounded Deterministic Lattice Background Canvas ----------
+      const canvas = document.getElementById("lattice-canvas");
+      const ctx = canvas.getContext("2d");
+      const toggleBtn = document.getElementById("toggle-canvas-btn");
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let animRunning = !reducedMotion;
+      let rafId = 0;
+      let lastDraw = 0;
+
+      // Deterministic PRNG (Mulberry32)
+      let seed = 0x7af594d5;
+      const rand = () => {
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const nodes = Array.from({ length: 28 }, (_, i) => ({
+        x: rand(), y: rand(), vx: (rand() - 0.5) * 0.00025, vy: (rand() - 0.5) * 0.00025,
+        kind: i % 5 === 0 ? "hold" : i % 3 === 0 ? "pass" : "node",
+      }));
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+
+      function drawFrame(ts) {
+        if (document.hidden || !animRunning) { rafId = 0; return; }
+        if (ts - lastDraw >= 33) { // Cap at 30 FPS to keep GPU headroom crisp
+          lastDraw = ts;
+          const w = canvas.width, h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+          for (const n of nodes) {
+            n.x += n.vx; n.y += n.vy;
+            if (n.x < 0 || n.x > 1) n.vx *= -1;
+            if (n.y < 0 || n.y > 1) n.vy *= -1;
+          }
+          ctx.lineWidth = 1;
+          for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+              const dx = (nodes[i].x - nodes[j].x) * w;
+              const dy = (nodes[i].y - nodes[j].y) * h;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < 32000) {
+                ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - d2 / 32000) * 0.22})`;
+                ctx.beginPath();
+                ctx.moveTo(nodes[i].x * w, nodes[i].y * h);
+                ctx.lineTo(nodes[j].x * w, nodes[j].y * h);
+                ctx.stroke();
+              }
+            }
+          }
+          for (const n of nodes) {
+            ctx.fillStyle = n.kind === "hold" ? "rgba(245, 158, 11, 0.75)" : n.kind === "pass" ? "rgba(63, 185, 80, 0.75)" : "rgba(56, 189, 248, 0.65)";
+            ctx.beginPath();
+            ctx.arc(n.x * w, n.y * h, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        rafId = requestAnimationFrame(drawFrame);
+      }
+
+      toggleBtn.textContent = animRunning ? "Pause Lattice" : "Resume Lattice";
+      toggleBtn.addEventListener("click", () => {
+        animRunning = !animRunning;
+        toggleBtn.textContent = animRunning ? "Pause Lattice" : "Resume Lattice";
+        if (animRunning && !rafId) rafId = requestAnimationFrame(drawFrame);
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && animRunning && !rafId) rafId = requestAnimationFrame(drawFrame);
+      });
+      new ResizeObserver(resizeCanvas).observe(canvas);
+      resizeCanvas();
+      if (animRunning) rafId = requestAnimationFrame(drawFrame);
+
+      // Initialize lab cleanly
+      detectEd25519Support().then(loadDemoFixture);
+    })();
+  </script>
+</body>
+</html>

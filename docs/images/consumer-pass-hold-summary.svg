@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="470" viewBox="0 0 920 470" role="img" aria-label="ZKAEDI TEKMERION v0.1.0 Valid Consumer Verification Receipt and Job Summary">
+  <defs>
+    <linearGradient id="bgPass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#161b22"/>
+    </linearGradient>
+  </defs>
+  <rect width="920" height="470" rx="12" fill="url(#bgPass)" stroke="#30363d" stroke-width="1.5"/>
+  <rect x="24" y="22" width="872" height="58" rx="8" fill="#161b22" stroke="#238636" stroke-width="1.5"/>
+  <text x="44" y="47" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="16" font-weight="700">ZKAEDI TEKMERION — PASS (Authorization: HOLD)</text>
+  <text x="44" y="68" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">Consumer Run 52055722314 · Action @7af594d580c990805fa4fab28c0a0f93107d0d2c (v0.1.0)</text>
+  <rect x="748" y="34" width="130" height="32" rx="6" fill="#238636"/>
+  <text x="813" y="55" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13" font-weight="700">EXIT 0 · HOLD</text>
+
+  <text x="28" y="108" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5">Subject: demo-calc-widget v1.0.0   |   Receipt ID: zep-6e75773f469f3f62   |   Key ID: demo-ci-key-v1</text>
+  <text x="28" y="128" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">collection_sha256: cc4d3b47e1d2c5a61ce2f39431354bb2fb82463bfc5fe1a54116b52275b5dd33</text>
+
+  <rect x="24" y="148" width="872" height="224" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+  <rect x="24" y="148" width="872" height="36" rx="8" fill="#161b22"/>
+  <text x="44" y="171" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13" font-weight="700">Trust Dimension</text>
+  <text x="300" y="171" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13" font-weight="700">Disposition</text>
+  <text x="510" y="171" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="13" font-weight="700">Observed Evidence (Run 52055722314)</text>
+
+  <line x1="24" y1="221" x2="896" y2="221" stroke="#21262d"/>
+  <text x="44" y="207" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5">Integrity</text>
+  <rect x="300" y="191" width="66" height="22" rx="4" fill="#1b4721"/>
+  <text x="333" y="206" text-anchor="middle" fill="#3fb950" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700">PASS</text>
+  <text x="510" y="207" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">widget.mjs (356 B) + build-metadata.json (114 B) match</text>
+
+  <line x1="24" y1="258" x2="896" y2="258" stroke="#21262d"/>
+  <text x="44" y="244" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5">Authenticity</text>
+  <rect x="300" y="228" width="66" height="22" rx="4" fill="#1b4721"/>
+  <text x="333" y="243" text-anchor="middle" fill="#3fb950" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700">PASS</text>
+  <text x="510" y="244" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">Ed25519 signature + ZEP-v0.1.0-SIG domain verified</text>
+
+  <line x1="24" y1="295" x2="896" y2="295" stroke="#21262d"/>
+  <text x="44" y="281" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5">Qualification</text>
+  <rect x="300" y="265" width="66" height="22" rx="4" fill="#1b4721"/>
+  <text x="333" y="280" text-anchor="middle" fill="#3fb950" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700">PASS</text>
+  <text x="510" y="281" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">widget_unit_test + deterministic_build_check passed (0 skipped)</text>
+
+  <line x1="24" y1="332" x2="896" y2="332" stroke="#21262d"/>
+  <text x="44" y="318" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5">Independent Review</text>
+  <rect x="300" y="302" width="82" height="22" rx="4" fill="#3b2e13"/>
+  <text x="341" y="317" text-anchor="middle" fill="#d29922" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700">PENDING</text>
+  <text x="510" y="318" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">Verified by Action JS engine; optional Python verifier separate</text>
+
+  <text x="44" y="355" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5" font-weight="700">Authorization</text>
+  <rect x="300" y="339" width="188" height="22" rx="4" fill="#3d1f00"/>
+  <text x="394" y="354" text-anchor="middle" fill="#ffa657" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12" font-weight="700">HOLD (release_permitted=false)</text>
+  <text x="510" y="355" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">Verification never auto-grants deployment approval</text>
+
+  <rect x="24" y="390" width="872" height="58" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="44" y="415" fill="#58a6ff" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12.5" font-weight="700">Decoupled Governance Output Confirmed</text>
+  <text x="44" y="435" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="12">Verified decoupled HOLD: authorization=HOLD release_permitted=false  (ubuntu-latest node-v24.22.1)</text>
+</svg>

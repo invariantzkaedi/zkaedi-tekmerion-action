@@ -12,4 +12,4 @@
 
 - **Bug reports & feature requests:** GitHub Issues on the published `zkaedi-tekmerion-action` repository (include receipt JSON with redacted local paths if needed, plus OS/Node/Python versions).
 - **Security vulnerabilities:** Follow [SECURITY.md](./SECURITY.md) — never post private keys or exploit payloads publicly.
-- **Commercial / SLA support:** Currently not offered for `0.1.0-rc.3` / `v0.1.0` (`Community / Open-Source` `MIT` Action only; no commercial SLA or hosted portal is active).
+- **Commercial / SLA support:** Currently not offered for `v0.1.0` (`Community / Open-Source` `MIT` Action only; no commercial SLA or hosted portal is active).

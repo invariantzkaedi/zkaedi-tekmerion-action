@@ -2,7 +2,7 @@
 
 ## Zero Network Telemetry & Local Execution
 
-- `zkaedi-tekmerion-action` (`0.1.0-rc.3`) runs **100% locally** inside the caller's GitHub Actions runner or local workstation.
+- `zkaedi-tekmerion-action` (`0.1.0`) runs **100% locally** inside the caller's GitHub Actions runner or local workstation.
 - It makes **zero outbound HTTP, telemetry, analytics, or external API calls** (`environment.offline: true`).
 - No source code, artifacts, manifests, signatures, or public keys are transmitted to ZKAEDI Systems or any third-party endpoint.
 

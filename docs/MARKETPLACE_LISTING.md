@@ -1,12 +1,12 @@
 # GitHub Marketplace Listing Readiness (`@zkaedi/tekmerion-action`)
 
-> **Publication Status:** `HOLD` — Requires explicit publisher authorization (`invariantzkaedi`), creation of the public repository (`invariantzkaedi/zkaedi-tekmerion-action`), public CI + Sigstore Rekor provenance verification, and signed `v0.1.0` tag approval.
+> **Publication Status:** `RELEASE_IN_PROGRESS / MARKETPLACE_HOLD` — Public repository `invariantzkaedi/zkaedi-tekmerion-action` is active with branch/tag immutability rulesets; GitHub Marketplace UI listing submission remains `HOLD` pending explicit publisher review.
 
 ## 1. Listing Metadata
 
 - **Action Name:** `ZKAEDI TEKMERION — Evidence Verification`
 - **Public Repository Target:** `invariantzkaedi/zkaedi-tekmerion-action`
-- **Candidate Version:** `0.1.0-rc.3` (target release tag `v0.1.0` upon explicit release authorization)
+- **Release Version:** `0.1.0` (immutable tag `v0.1.0`)
 - **Primary Category:** `Security`
 - **Secondary Category:** `Continuous integration`
 - **Pricing:** Free Open-Source GitHub Action (`MIT` License, zero external server dependencies)
@@ -34,6 +34,6 @@ Crucially, TEKMERION enforces strict trust boundaries: verifying bytes and signa
 - [x] Zero third-party npm dependencies (`package.json`); offline-first execution
 - [x] `MIT` `LICENSE`, `README.md`, `SECURITY.md`, `SUPPORT.md`, `CHANGELOG.md`, `examples/`, and sample demo validated
 - [x] Protected public Sigstore provenance and SBOM attestation workflows staged (`.github/workflows/oidc-attestation.yml`, `attestation-verify.yml`)
-- [ ] **HOLD:** Create public repository `invariantzkaedi/zkaedi-tekmerion-action` and enable branch/tag immutability rulesets
-- [ ] **HOLD:** Execute public `CI Qualification Matrix`, public `oidc-attestation.yml`, and `attestation-verify.yml` (Public Good TUF + Rekor)
-- [ ] **HOLD:** Bump version `0.1.0-rc.3` -> `0.1.0`, tag immutable `v0.1.0`, accept GitHub Marketplace Developer Agreement, and submit listing
+- [x] Public repository `invariantzkaedi/zkaedi-tekmerion-action` created with `main` linear-history and `v*` tag immutability rulesets enabled
+- [x] Version bumped `0.1.0-rc.3` -> `0.1.0` across source, SBOMs, docs, and examples
+- [ ] **HOLD (Marketplace UI):** Complete public `v0.1.0` CI + Sigstore TUF/Rekor verification, accept GitHub Marketplace Developer Agreement, and submit listing in GitHub UI

@@ -87,13 +87,13 @@ class TestPublicOidcReconciler(unittest.TestCase):
             "bomFormat": "CycloneDX",
             "specVersion": "1.5",
             "version": 1,
-            "metadata": {"component": {"name": "@zkaedi/tekmerion-action:release-subject", "version": "0.1.0-rc.3"}},
+            "metadata": {"component": {"name": "@zkaedi/tekmerion-action:release-subject", "version": "0.1.0"}},
             "components": [],
         }
         spdx_doc = {
             "spdxVersion": "SPDX-2.3",
             "SPDXID": "SPDXRef-DOCUMENT",
-            "name": "@zkaedi/tekmerion-action:release-subject-0.1.0-rc.3",
+            "name": "@zkaedi/tekmerion-action:release-subject-0.1.0",
             "packages": [{"SPDXID": "SPDXRef-Package-tekmerion-release-subject"}],
             "files": [{"fileName": "./action.yml", "checksums": [{"algorithm": "SHA256", "checksumValue": "a" * 64}]}],
         }

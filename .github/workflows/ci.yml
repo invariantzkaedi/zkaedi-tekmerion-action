@@ -106,7 +106,7 @@ jobs:
             --record-out "${{ runner.temp }}/records/kats.json" \
             -- node src/cli.mjs kat
 
-      - name: Run independent Python verifier & RC3 delivery suite (-O -B)
+      - name: Run independent Python verifier & release delivery suite (-O -B)
         id: py_tests
         shell: bash
         run: |

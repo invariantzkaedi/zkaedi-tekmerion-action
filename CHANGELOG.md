@@ -1,5 +1,12 @@
 # Changelog
 
+## `0.1.0` (2026-12-27)
+
+### Initial Public Release
+- **Final `0.1.0` Version Alignment:** Promoted qualified `0.1.0-rc.3` candidate to `0.1.0` across `package.json`, `src/engine.mjs`, `verifier/tekmerion_verifier.py`, documentation, example workflows, and `fixtures/regression/sbom-golden.json`.
+- **Hosted Multi-OS CI & Public Good Sigstore Provenance:** Validated across Linux x64/ARM64, Windows x64, and macOS ARM64 (`Node 24`, plus `Node 22 + Python 3.11` floor), with commit-pinned `actions/attest-build-provenance` / `actions/attest` workflows and deep DSSE/SBOM/Run-ID reconciliation (`scripts/reconcile_attestation_receipt.py`).
+- **Release Immutability & Decoupled Authorization:** Retains `authorization: "HOLD"` and `release_permitted: false` at runtime and distributes release source archives, SBOMs, and verification receipts under immutable `v0.1.0` tag rulesets.
+
 ## `0.1.0-rc.3` (2026-12-26)
 
 ### Product Delivery Consolidation & Node 24 Migration

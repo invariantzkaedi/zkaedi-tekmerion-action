@@ -4,7 +4,8 @@
 
 | Version | Status | Notes |
 |---|---|---|
-| `0.1.0-rc.3` | Product delivery candidate (staging) | Node 24 Action runtime, pinned `node24` workflow SHAs, native `zkaedi.zep.receipt/0.1.0` integration, `$GITHUB_STEP_SUMMARY` diagnostics; public release held pending hosted CI & authorization |
+| `0.1.0` | Current public release | Node 24 Action runtime, pinned `node24` workflow SHAs, native `zkaedi.zep.receipt/0.1.0` integration, `$GITHUB_STEP_SUMMARY` diagnostics, Public Good Sigstore provenance & SBOM attestations |
+| `0.1.0-rc.3` | Historical RC3 pre-release candidate | Qualified on public CI (`a8c4bdca`) prior to final `0.1.0` version alignment |
 | `0.1.0-rc.2` | Preserved historical RC2 baseline | Retained untouched (`05afaa3` / `v0.1.0-rc.2`) |
 | `0.1.0-rc.1` | Preserved historical RC1 baseline | Retained untouched (`38ba0a1` / `v0.1.0-rc.1`) |
 

@@ -1,4 +1,4 @@
-# ZKAEDI TEKMERION — Evidence Verification (`v0.1.0-rc.3`)
+# ZKAEDI TEKMERION — Evidence Verification (`v0.1.0`)
 
 **Verify artifact bytes, Ed25519 detached signatures, and scoped qualification claims under ZEP `v0.1.0` — while keeping release authorization explicitly decoupled (`HOLD`).**
 
@@ -36,7 +36,7 @@ jobs:
 
       - name: Verify evidence bundle
         id: tekmerion
-        uses: invariantzkaedi/zkaedi-tekmerion-action@v0.1.0-rc.3 # pin to 40-char commit SHA once published
+        uses: invariantzkaedi/zkaedi-tekmerion-action@v0.1.0 # pin to full 40-char commit SHA in production
         with:
           mode: verify
           artifact: fixtures/valid/artifact

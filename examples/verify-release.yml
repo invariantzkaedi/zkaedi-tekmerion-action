@@ -15,7 +15,7 @@ jobs:
 
       - name: Verify artifact integrity, signature authenticity, and policy
         id: tekmerion
-        uses: invariantzkaedi/zkaedi-tekmerion-action@v0.1.0-rc.3 # pin to full commit SHA in production
+        uses: invariantzkaedi/zkaedi-tekmerion-action@v0.1.0 # pin to full commit SHA in production
         with:
           mode: verify
           artifact: dist/

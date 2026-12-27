@@ -1,6 +1,6 @@
 {
   "name": "@zkaedi/tekmerion-action",
-  "version": "0.1.0-rc.3",
+  "version": "0.1.0",
   "description": "ZKAEDI TEKMERION — Fail-closed cryptographic evidence and artifact verification for ZEP v0.1.0.",
   "type": "module",
   "license": "MIT",

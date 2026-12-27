@@ -27,7 +27,7 @@ from ed25519_pure import parse_public_key_bytes, verify_ed25519_raw  # noqa: E40
 from jcs_py import canonicalize_jcs, parse_strict_json  # noqa: E402
 
 VERIFIER_NAME = "zkaedi-tekmerion-independent-verifier"
-VERIFIER_VERSION = "0.1.0-rc.3"
+VERIFIER_VERSION = "0.1.0"
 ZEP_DOMAIN_TAG = b"ZEP-v0.1.0-SIG\n"
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")

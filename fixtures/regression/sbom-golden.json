@@ -1,10 +1,10 @@
 {
   "schema_version": "zkaedi.tekmerion.sbom_golden/1.0.0",
   "target": "fixtures/valid",
-  "version": "0.1.0-rc.3",
-  "cyclonedx_sha256": "90760de4598b6f0397459727217467160a2b4f6c245cfbc1b92206249618d676",
-  "cyclonedx_bytes": 881,
-  "spdx_sha256": "4cb5260776fccb120b40b39459dbee0e770cb031cb95be2d98399e2a0600a997",
-  "spdx_bytes": 2525,
+  "version": "0.1.0",
+  "cyclonedx_sha256": "1ea3e6bf4fb556e301d29f36fc843d79deb47aa77d58f4f289176b46e680e8aa",
+  "cyclonedx_bytes": 871,
+  "spdx_sha256": "a3c8776c7d1bf1bc51dcf5aceb1dd1223fb6b9f8e411baf6600f4f53bf8210d4",
+  "spdx_bytes": 2505,
   "tracked_files": 6
 }

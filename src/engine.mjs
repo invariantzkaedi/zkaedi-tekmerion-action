@@ -19,7 +19,7 @@ import { validateManifestSchema } from "./schema.mjs";
 import { loadAndValidatePolicy, verifyDetachedSignature } from "./trust.mjs";
 
 export const PRODUCT_NAME = "zkaedi-tekmerion";
-export const ENGINE_VERSION = "0.1.0-rc.3";
+export const ENGINE_VERSION = "0.1.0";
 
 function currentUtcIso() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");

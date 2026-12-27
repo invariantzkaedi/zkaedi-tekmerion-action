@@ -85,7 +85,7 @@ class TestRc3ProductDelivery(unittest.TestCase):
                     "visibility": "public",
                     "commit_oid": "a" * 40,
                     "tree_oid": "b" * 40,
-                    "tag_or_ref": "v0.1.0-rc.3",
+                    "tag_or_ref": "v0.1.0",
                     "matches_approved_local_identity": True,
                 }, indent=2) + "\n",
             )

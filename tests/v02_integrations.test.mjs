@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   buildDssePae,
+  canonicalizeJcs,
   createUnsignedManifest,
   evaluateDeploymentGate,
   extractX509FulcioClaims,
@@ -618,6 +619,142 @@ test("Custom Deployment Protection Rule gate enforces signed human review and tw
     );
     assert.equal(cliReject.status, 1);
     assert.equal(JSON.parse(cliReject.stdout).state, "rejected");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("Sigstore trusted_root.json parses Rekor SET + checkpoint signatures and blocks Enterprise CAs by default", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tekmerion-troot-"));
+  try {
+    const artFile = path.join(tmp, "bundle.bin");
+    const artBytes = Buffer.from("TRUSTED_ROOT_JSONL_TEST\n", "utf8");
+    fs.writeFileSync(artFile, artBytes);
+    const artSha = sha256Bytes(artBytes);
+
+    const caKeys = crypto.generateKeyPairSync("ed25519");
+    const leafKeys = crypto.generateKeyPairSync("ed25519");
+    const rekorKeys = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+
+    const rootCaPem = buildX509CertPem({
+      serialNum: 10,
+      subjectCn: "Fulcio Public Root",
+      issuerCn: "Fulcio Public Root",
+      notBeforeIso: "2026-01-01T00:00:00Z",
+      notAfterIso: "2027-01-01T00:00:00Z",
+      subjectSpkiDer: caKeys.publicKey.export({ format: "der", type: "spki" }),
+      issuerPrivKey: caKeys.privateKey,
+      isCa: true,
+    });
+    const caDerB64 = rootCaPem.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s+/g, "");
+
+    const leafPem = buildX509CertPem({
+      serialNum: 11,
+      subjectCn: "ephemeral-leaf",
+      issuerCn: "Fulcio Public Root",
+      notBeforeIso: "2026-12-26T22:55:00Z",
+      notAfterIso: "2026-12-26T23:05:00Z",
+      subjectSpkiDer: leafKeys.publicKey.export({ format: "der", type: "spki" }),
+      issuerPrivKey: caKeys.privateKey,
+      isCa: false,
+      sanUri: "https://github.com/invariantzkaedi/zkaedi-tekmerion-action/.github/workflows/ci.yml@refs/heads/main",
+      fulcioOids: { "1.3.6.1.4.1.57264.1.12": "https://github.com/invariantzkaedi/zkaedi-tekmerion-action" },
+    });
+    const leafCert = new crypto.X509Certificate(leafPem);
+
+    const statement = {
+      _type: "https://in-toto.io/Statement/v1",
+      subject: [{ name: "bundle.bin", digest: { sha256: artSha } }],
+      predicateType: "https://slsa.dev/provenance/v1",
+      predicate: {},
+    };
+    const payloadBuf = Buffer.from(JSON.stringify(statement), "utf8");
+    const dsseSigB64 = crypto.sign(null, buildDssePae("application/vnd.in-toto+json", payloadBuf), leafKeys.privateKey).toString("base64");
+
+    const tlogEntryBody = Buffer.from(
+      JSON.stringify({ apiVersion: "0.0.1", kind: "dsse", spec: { payloadHash: { algorithm: "sha256", value: sha256Bytes(payloadBuf) }, signatures: [{ signature: dsseSigB64 }] } }),
+      "utf8",
+    );
+    const bodyB64 = tlogEntryBody.toString("base64");
+    const tree = buildTestMerkleTree([tlogEntryBody]);
+    const rootB64 = tree.root.toString("base64");
+
+    const rekorSpki = rekorKeys.publicKey.export({ format: "der", type: "spki" });
+    const logIdBuf = crypto.createHash("sha256").update(rekorSpki).digest();
+    const logIdHex = logIdBuf.toString("hex");
+    const integratedSec = Math.floor(Date.parse("2026-12-26T23:00:00Z") / 1000);
+
+    const setPayload = Buffer.from(
+      canonicalizeJcs({ body: bodyB64, integratedTime: integratedSec, logID: logIdHex, logIndex: 0 }),
+      "utf8",
+    );
+    const setB64 = crypto.sign("sha256", setPayload, rekorKeys.privateKey).toString("base64");
+
+    const noteBody = `rekor.sigstore.dev - 1\n1\n${rootB64}\n`;
+    const noteSigRaw = crypto.sign("sha256", Buffer.from(noteBody, "utf8"), rekorKeys.privateKey);
+    const noteSigLine = `\u2014 rekor.sigstore.dev ${Buffer.concat([logIdBuf.subarray(0, 4), noteSigRaw]).toString("base64")}`;
+
+    const bundle = {
+      mediaType: "application/vnd.dev.sigstore.bundle.v0.3+json",
+      verificationMaterial: {
+        certificate: { rawBytes: leafCert.raw.toString("base64") },
+        tlogEntries: [
+          {
+            logIndex: "0",
+            logId: { keyId: logIdBuf.toString("base64") },
+            integratedTime: String(integratedSec),
+            canonicalizedBody: bodyB64,
+            inclusionPromise: { signedEntryTimestamp: setB64 },
+            inclusionProof: {
+              logIndex: "0",
+              treeSize: "1",
+              rootHash: rootB64,
+              hashes: [],
+              checkpoint: { envelope: `${noteBody}\n${noteSigLine}\n` },
+            },
+          },
+        ],
+      },
+      dsseEnvelope: {
+        payloadType: "application/vnd.in-toto+json",
+        payload: payloadBuf.toString("base64"),
+        signatures: [{ sig: dsseSigB64 }],
+      },
+    };
+
+    const trustedRootPublic = {
+      certificateAuthorities: [{ uri: "https://fulcio.sigstore.dev", validFor: { start: "2025-01-01T00:00:00Z" }, certChain: { certificates: [{ rawBytes: caDerB64 }] } }],
+      tlogs: [{ baseUrl: "https://rekor.sigstore.dev", hashAlgorithm: "SHA2_256", logId: { keyId: logIdBuf.toString("base64") }, publicKey: { rawBytes: rekorSpki.toString("base64") } }],
+    };
+    const trustedRootEnterprise = {
+      certificateAuthorities: [{ uri: "https://fulcio.githubapp.com", validFor: { start: "2025-01-01T00:00:00Z" }, certChain: { certificates: [{ rawBytes: caDerB64 }] } }],
+    };
+
+    const okRes = verifySigstoreBundle({
+      artifactPath: artFile,
+      bundleDocOrText: JSON.stringify(bundle),
+      trustedCaPem: JSON.stringify(trustedRootPublic),
+    });
+    assert.equal(okRes.ok, true, JSON.stringify(okRes.receipt.errors));
+
+    const blockedEnt = verifySigstoreBundle({
+      artifactPath: artFile,
+      bundleDocOrText: JSON.stringify(bundle),
+      trustedCaPem: JSON.stringify(trustedRootEnterprise),
+    });
+    assert.equal(blockedEnt.ok, false);
+    assert.ok(blockedEnt.receipt.errors.includes("TRUSTED_CA_NONE_MATCHED_DOMAIN"));
+
+    // Corrupt Rekor SET signature must fail closed
+    const badSetBundle = JSON.parse(JSON.stringify(bundle));
+    badSetBundle.verificationMaterial.tlogEntries[0].inclusionPromise.signedEntryTimestamp = "AAAA";
+    const badSet = verifySigstoreBundle({
+      artifactPath: artFile,
+      bundleDocOrText: JSON.stringify(badSetBundle),
+      trustedCaPem: JSON.stringify(trustedRootPublic),
+    });
+    assert.equal(badSet.ok, false);
+    assert.ok(badSet.receipt.errors.includes("TLOG_SET_SIGNATURE_INVALID"));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

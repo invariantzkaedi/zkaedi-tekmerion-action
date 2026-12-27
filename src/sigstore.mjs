@@ -253,9 +253,78 @@ export function verifyRfc6962Inclusion({ leafBytes, logIndex, treeSize, hashes, 
   };
 }
 
-function splitPemCertificates(pemText) {
-  const matches = pemText.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) || [];
-  return matches.map((pem) => new crypto.X509Certificate(pem));
+function parseTrustedRootMaterial(inputText, allowEnterpriseCa = false, evalTimeMs = Date.now()) {
+  const trimmed = (inputText || "").trim();
+  if (!trimmed) {
+    return { configured: false, rootCerts: [], tlogKeys: new Map(), filteredEnterpriseCount: 0, errors: [] };
+  }
+  if (trimmed.includes("-----BEGIN CERTIFICATE-----")) {
+    const matches = trimmed.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) || [];
+    return {
+      configured: matches.length > 0,
+      rootCerts: matches.map((pem) => new crypto.X509Certificate(pem)),
+      tlogKeys: new Map(),
+      filteredEnterpriseCount: 0,
+      errors: matches.length > 0 ? [] : ["TRUSTED_CA_PEM_EMPTY"],
+    };
+  }
+
+  const rootCerts = [];
+  const tlogKeys = new Map();
+  let filteredEnterpriseCount = 0;
+  try {
+    const lines = trimmed.startsWith("[")
+      ? parseStrictJson(trimmed)
+      : trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0).map((l) => parseStrictJson(l));
+    const docs = Array.isArray(lines) ? lines : [lines];
+    for (const doc of docs) {
+      if (Array.isArray(doc?.certificateAuthorities)) {
+        for (const ca of doc.certificateAuthorities) {
+          const uri = String(ca?.uri || "");
+          const isPublicFulcio = uri === "https://fulcio.sigstore.dev";
+          if (!isPublicFulcio && !allowEnterpriseCa) {
+            if (uri) filteredEnterpriseCount += 1;
+            continue;
+          }
+          const vfStart = ca?.validFor?.start ? Date.parse(ca.validFor.start) : null;
+          const vfEnd = ca?.validFor?.end ? Date.parse(ca.validFor.end) : null;
+          if (vfStart !== null && Number.isFinite(vfStart) && evalTimeMs < vfStart) continue;
+          if (vfEnd !== null && Number.isFinite(vfEnd) && evalTimeMs > vfEnd) continue;
+          for (const c of ca?.certChain?.certificates || []) {
+            if (typeof c?.rawBytes === "string") {
+              rootCerts.push(new crypto.X509Certificate(Buffer.from(c.rawBytes, "base64")));
+            }
+          }
+        }
+      }
+      if (Array.isArray(doc?.tlogs)) {
+        for (const tl of doc.tlogs) {
+          const baseUrl = String(tl?.baseUrl || "");
+          if (!allowEnterpriseCa && !baseUrl.includes("rekor.sigstore.dev")) continue;
+          const rawPubB64 = tl?.publicKey?.rawBytes;
+          const keyIdB64 = tl?.logId?.keyId;
+          if (typeof rawPubB64 === "string" && typeof keyIdB64 === "string") {
+            const logIdHex = Buffer.from(keyIdB64, "base64").toString("hex");
+            const pubKey = crypto.createPublicKey({
+              key: Buffer.from(rawPubB64, "base64"),
+              format: "der",
+              type: "spki",
+            });
+            tlogKeys.set(logIdHex, { baseUrl, logIdHex, pubKey });
+          }
+        }
+      }
+    }
+  } catch (err) {
+    return { configured: false, rootCerts: [], tlogKeys: new Map(), filteredEnterpriseCount: 0, errors: [`TRUSTED_ROOT_PARSE_ERROR:${err.message}`] };
+  }
+  return {
+    configured: rootCerts.length > 0 || tlogKeys.size > 0,
+    rootCerts,
+    tlogKeys,
+    filteredEnterpriseCount,
+    errors: rootCerts.length === 0 ? ["TRUSTED_CA_NONE_MATCHED_DOMAIN"] : [],
+  };
 }
 
 function selectDsseVerifyAlgorithm(publicKey) {
@@ -282,7 +351,9 @@ function verifyX509ChainAgainstRoots(chainCerts, rootCerts, evalTimeMs) {
     let verifiedByParent = false;
     for (const parent of candidates) {
       try {
-        if (c.checkIssued(parent) && c.verify(parent.publicKey)) {
+        const pNb = Date.parse(parent.validFrom);
+        const pNa = Date.parse(parent.validTo);
+        if (evalTimeMs >= pNb && evalTimeMs <= pNa && c.checkIssued(parent) && c.verify(parent.publicKey)) {
           verifiedByParent = true;
           break;
         }
@@ -307,12 +378,30 @@ function verifyX509ChainAgainstRoots(chainCerts, rootCerts, evalTimeMs) {
 
 function parseCheckpointNote(envelopeText) {
   if (typeof envelopeText !== "string" || !envelopeText.trim()) return null;
-  const lines = envelopeText.replace(/\r\n/g, "\n").split("\n");
+  const norm = envelopeText.replace(/\r\n/g, "\n");
+  const splitIdx = norm.indexOf("\n\n");
+  const bodyPart = splitIdx >= 0 ? norm.slice(0, splitIdx) : norm;
+  const sigPart = splitIdx >= 0 ? norm.slice(splitIdx + 2) : "";
+  const lines = bodyPart.split("\n");
   if (lines.length < 3) return null;
-  const origin = lines[0];
-  const treeSize = Number(lines[1]);
-  const rootB64 = lines[2];
-  return { origin, treeSize, rootB64 };
+  const sigs = [];
+  for (const sLine of sigPart.split("\n")) {
+    const trimmed = sLine.trim();
+    if (trimmed.startsWith("\u2014 ")) {
+      const rest = trimmed.slice(2).trim();
+      const sp = rest.lastIndexOf(" ");
+      if (sp > 0) {
+        sigs.push({ name: rest.slice(0, sp), b64: rest.slice(sp + 1) });
+      }
+    }
+  }
+  return {
+    origin: lines[0],
+    treeSize: Number(lines[1]),
+    rootB64: lines[2],
+    signedBodyBytes: Buffer.from(`${bodyPart}\n`, "utf8"),
+    signatures: sigs,
+  };
 }
 
 /**
@@ -323,6 +412,7 @@ export function verifySigstoreBundle({
   artifactPath,
   bundleDocOrText,
   trustedCaPem = "",
+  allowEnterpriseCa = false,
   expectedRepo = "",
   expectedWorkflow = "",
   expectedDigest = "",
@@ -465,7 +555,14 @@ export function verifySigstoreBundle({
     failedChecks.push("dsse_pae_signature");
   }
 
-  // 5. Verify RFC 6962 Rekor inclusion proof & entry timestamp
+  // 5. Verify RFC 6962 Rekor inclusion proof, checkpoint, SET signature, and entry timestamp
+  const parsedTrustEarly = parseTrustedRootMaterial(
+    trustedCaPem,
+    allowEnterpriseCa,
+    Array.isArray(vm?.tlogEntries) && vm.tlogEntries[0]?.integratedTime
+      ? Number(vm.tlogEntries[0].integratedTime) * 1000
+      : integratedTimeMs,
+  );
   if (Array.isArray(vm?.tlogEntries) && vm.tlogEntries.length > 0) {
     tlogEntry = vm.tlogEntries[0];
     const integSec = Number(tlogEntry.integratedTime);
@@ -487,6 +584,14 @@ export function verifySigstoreBundle({
         expectedRootHash: proof.rootHash || "",
       });
       let checkpointConsistent = true;
+      let tlogSigValid = true;
+      const entryLogIdHex = typeof tlogEntry?.logId?.keyId === "string"
+        ? (/^[0-9a-fA-F]{64}$/.test(tlogEntry.logId.keyId)
+          ? tlogEntry.logId.keyId.toLowerCase()
+          : Buffer.from(tlogEntry.logId.keyId, "base64").toString("hex"))
+        : "";
+      const matchedTlogKey = entryLogIdHex ? parsedTrustEarly.tlogKeys.get(entryLogIdHex) : null;
+
       if (proof.checkpoint?.envelope) {
         const note = parseCheckpointNote(proof.checkpoint.envelope);
         if (!note || note.treeSize !== Number(proof.treeSize)) {
@@ -498,6 +603,41 @@ export function verifySigstoreBundle({
             checkpointConsistent = false;
             errors.push("TLOG_CHECKPOINT_ROOT_MISMATCH");
           }
+          if (matchedTlogKey && note.signatures.length > 0) {
+            const keyHint = Buffer.from(entryLogIdHex.slice(0, 8), "hex");
+            let verifiedCheckpointSig = false;
+            for (const s of note.signatures) {
+              const rawSig = Buffer.from(s.b64, "base64");
+              if (rawSig.length > 4 && rawSig.subarray(0, 4).equals(keyHint)) {
+                const alg = selectDsseVerifyAlgorithm(matchedTlogKey.pubKey);
+                if (crypto.verify(alg, note.signedBodyBytes, matchedTlogKey.pubKey, rawSig.subarray(4))) {
+                  verifiedCheckpointSig = true;
+                  break;
+                }
+              }
+            }
+            if (!verifiedCheckpointSig) {
+              tlogSigValid = false;
+              errors.push("TLOG_CHECKPOINT_SIGNATURE_INVALID");
+            }
+          }
+        }
+      }
+      if (matchedTlogKey && typeof tlogEntry?.inclusionPromise?.signedEntryTimestamp === "string") {
+        const setPayload = Buffer.from(
+          canonicalizeJcs({
+            body: tlogEntry.canonicalizedBody,
+            integratedTime: Number(tlogEntry.integratedTime),
+            logID: entryLogIdHex,
+            logIndex: Number(tlogEntry.logIndex),
+          }),
+          "utf8",
+        );
+        const setSigBuf = Buffer.from(tlogEntry.inclusionPromise.signedEntryTimestamp, "base64");
+        const setAlg = selectDsseVerifyAlgorithm(matchedTlogKey.pubKey);
+        if (!crypto.verify(setAlg, setPayload, matchedTlogKey.pubKey, setSigBuf)) {
+          tlogSigValid = false;
+          errors.push("TLOG_SET_SIGNATURE_INVALID");
         }
       }
       if (!merkleRes.ok) {
@@ -522,7 +662,7 @@ export function verifySigstoreBundle({
       } catch {
         // Accept non-JSON leaf format only if Merkle proof matched directly.
       }
-      merkleOk = merkleRes.ok && checkpointConsistent && entrySigBound;
+      merkleOk = merkleRes.ok && checkpointConsistent && tlogSigValid && entrySigBound;
       if (merkleOk) passedChecks.push("tlog_rfc6962_inclusion");
       else failedChecks.push("tlog_rfc6962_inclusion");
     }
@@ -567,31 +707,25 @@ export function verifySigstoreBundle({
     failedChecks.push("oidc_certificate_claims");
   }
 
-  // 7. Verify X.509 certificate chain against explicitly supplied trusted CA roots
+  // 7. Verify X.509 certificate chain against explicitly supplied trusted CA roots / trusted_root.json
   let authenticityDisp = "UNVERIFIED";
   if (typeof trustedCaPem === "string" && trustedCaPem.trim().length > 0 && chainCerts.length > 0) {
-    try {
-      const rootCerts = splitPemCertificates(trustedCaPem);
-      if (rootCerts.length === 0) {
-        errors.push("TRUSTED_CA_PEM_EMPTY");
-        failedChecks.push("x509_ca_chain");
-        authenticityDisp = "FAIL";
-      } else {
-        const chainRes = verifyX509ChainAgainstRoots(chainCerts, rootCerts, integratedTimeMs);
-        if (chainRes.ok) {
-          caChainOk = true;
-          passedChecks.push("x509_ca_chain");
-          authenticityDisp = dsseOk && merkleOk ? "PASS" : "FAIL";
-        } else {
-          errors.push(chainRes.reason);
-          failedChecks.push("x509_ca_chain");
-          authenticityDisp = chainRes.reason.startsWith("CERT_OUTSIDE") ? "EXPIRED" : "FAIL";
-        }
-      }
-    } catch (err) {
-      errors.push(`TRUSTED_CA_PARSE_ERROR:${err.message}`);
+    const trustMat = parseTrustedRootMaterial(trustedCaPem, allowEnterpriseCa, integratedTimeMs);
+    if (trustMat.errors.length > 0 || trustMat.rootCerts.length === 0) {
+      errors.push(...(trustMat.errors.length > 0 ? trustMat.errors : ["TRUSTED_CA_PEM_EMPTY"]));
       failedChecks.push("x509_ca_chain");
       authenticityDisp = "FAIL";
+    } else {
+      const chainRes = verifyX509ChainAgainstRoots(chainCerts, trustMat.rootCerts, integratedTimeMs);
+      if (chainRes.ok) {
+        caChainOk = true;
+        passedChecks.push("x509_ca_chain");
+        authenticityDisp = dsseOk && merkleOk ? "PASS" : "FAIL";
+      } else {
+        errors.push(chainRes.reason);
+        failedChecks.push("x509_ca_chain");
+        authenticityDisp = chainRes.reason.startsWith("CERT_OUTSIDE") ? "EXPIRED" : "FAIL";
+      }
     }
   } else {
     errors.push("TRUST_CA_NOT_CONFIGURED");

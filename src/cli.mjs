@@ -138,11 +138,13 @@ function main() {
 
   if (cmd === "verify-sigstore") {
     const bundleText = flags.bundle ? readOptionalFileOrValue(flags.bundle) : "";
-    const trustedCaPem = flags["trusted-ca"] ? readOptionalFileOrValue(flags["trusted-ca"]) : "";
+    const caSpec = flags["trusted-ca"] || flags["trusted-root"] || "";
+    const trustedCaPem = caSpec ? readOptionalFileOrValue(caSpec) : "";
     const res = verifySigstoreBundle({
       artifactPath: flags.artifact || "",
       bundleDocOrText: bundleText,
       trustedCaPem,
+      allowEnterpriseCa: flags["allow-enterprise-ca"] === "true",
       expectedRepo: flags["expected-repo"] || "",
       expectedWorkflow: flags["expected-workflow"] || "",
       expectedDigest: flags["expected-digest"] || "",

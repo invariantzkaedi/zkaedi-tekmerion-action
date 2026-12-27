@@ -35,7 +35,7 @@ inputs:
     required: false
     default: ""
   trusted-ca:
-    description: "Trusted Fulcio CA PEM path or inline certificates for mode=verify-sigstore"
+    description: "Trusted Fulcio CA PEM or Sigstore trusted_root JSON/JSONL path or inline content for mode=verify-sigstore"
     required: false
     default: ""
   expected-repo:
